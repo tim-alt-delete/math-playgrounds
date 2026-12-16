@@ -31,6 +31,12 @@ Analysis*, and the Lean exercises and lessons in
   blocks in `SHARED_HASHES`, and `?selftest` fails (printing the new fingerprints) if a block was changed in one file only.
 - The Groups and Dihedral playgrounds also keep their settings in the link, so a view can be bookmarked or shared, e.g.
   `groups-playground.html#cosets?g=D4&h=3` or `dihedral-playground.html#subgroups?n=12`.
+- **Copy as Lean:** theorems in the two reference tabs, the proofs in the Proofs tab, and practice answers about gcds,
+  inverses, powers and φ can be copied as Lean 4 snippets for the
+  [abstract_algebra](https://github.com/tim-alt-delete/abstract_algebra) exercises. A theorem is copied as an exercise
+  (`import Mathlib`, an `example` ending in `sorry`, and the Mathlib proof as a comment); a concrete fact is copied with
+  its proof (`by decide`). Every snippet, in both forms, was compiled against Lean 4.36.0 and Mathlib v4.36.0, the
+  versions that repository pins, importing the Mathlib modules the snippets use (the copied text says `import Mathlib`).
 
 History: these files lived in `web/` of the abstract_algebra repository until they moved here; the commit history
 was carried over.

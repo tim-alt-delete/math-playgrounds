@@ -223,6 +223,12 @@
   svg ellipse[role="button"]:focus-visible, svg rect[role="button"]:focus-visible { stroke: var(--accent) !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
   svg path[role="button"]:focus-visible { stroke: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
   table.cayley td.cursor { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* Copy as Lean */
+  .lean-box { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.4rem; }
+  .lean-box .lean-details { flex: 1 1 260px; min-width: 0; }
+  .lean-box summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); padding: 0.25rem 0; }
+  pre.lean-code { margin: 0.3rem 0 0; padding: 0.55rem 0.7rem; background: var(--code-bg); border-radius: 6px; font-size: 0.78rem; line-height: 1.45;
+    overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
   /* narrow screens: let long formulas wrap instead of pushing the page sideways */
   @media (max-width: 640px) {
     .m { white-space: normal; }
@@ -1011,6 +1017,48 @@ function activatable(node, label, fn, fk) {
 }
 /* 32-bit FNV-1a hash, used to fingerprint the shared blocks */
 function fnv1a(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+/* ---------- "Copy as Lean" ----------
+   A snippet is { stmt, proof, concrete }: stmt is everything after `example`, proof is a Lean term or `by ...`.
+   Exercises are copied with `sorry` and the Mathlib proof as a comment; concrete facts are copied with their proof.
+   LEAN_INFO says how the snippets were checked. */
+const LEAN_INFO = 'Lean 4.36.0, Mathlib v4.36.0 (the versions pinned by the abstract_algebra repository)';
+function leanText(title, s, pw) {
+  const L = ['import Mathlib', '', '-- ' + title];
+  if (pw) L.push('-- ProofWiki: https://proofwiki.org/wiki/' + pw);
+  if (s.concrete) { L.push(`example ${s.stmt} := ${s.proof}`); return L.join('\n') + '\n'; }
+  const tac = s.proof.startsWith('by ') ? s.proof.slice(3) : 'exact ' + s.proof;
+  L.push('-- Exercise: replace `sorry` with a proof. Mathlib already proves it; this closes the goal:');
+  L.push('--   ' + tac.replace(/\n/g, '\n--   '));
+  L.push(`example ${s.stmt} := by`, '  sorry');
+  return L.join('\n') + '\n';
+}
+function copyText(text) {
+  const fallback = () => {
+    const ta = el('textarea', { style: 'position:fixed;left:-9999px;top:0', 'aria-hidden': 'true' });
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+  return Promise.resolve(fallback());
+}
+/* A "Copy as Lean" button with the code underneath in a collapsible box. */
+function leanBox(title, s, pw) {
+  const text = leanText(title, s, pw);
+  const pre = el('pre', { class: 'lean-code', text });
+  const det = el('details', { class: 'lean-details' }, [el('summary', { text: s.concrete ? 'Show the Lean' : 'Show the Lean exercise' }), pre]);
+  const b = el('button', { class: 'btn small lean-copy', type: 'button', text: 'Copy as Lean', title: 'Copies a Lean 4 / Mathlib snippet. Checked with ' + LEAN_INFO + '.' });
+  b.addEventListener('click', () => copyText(text).then((ok) => {
+    b.textContent = ok ? 'Copied \u2713' : 'Select the code below to copy it';
+    if (!ok) det.open = true;
+    setTimeout(() => { b.textContent = 'Copy as Lean'; }, 2200);
+  }));
+  const box = el('div', { class: 'lean-box' }, [b, det]);
+  box.dataset.lean = text;
+  return box;
+}
 /* Shareable links: #tab?key=value&... */
 function readHash() {
   const h = decodeURIComponent((location.hash || '').slice(1)), i = h.indexOf('?');
@@ -1761,7 +1809,7 @@ registerChecks((check) => {
 });
 /* ===== END SHARED CORE ===== */
 /* fingerprints of the two shared blocks, checked by ?selftest */
-const SHARED_HASHES = { core: '94dff967', css: '446aea47' };
+const SHARED_HASHES = { core: 'b84d6944', css: '7e1463b0' };
 
 /* =====================================================================
    Groups playground. Each tab is a module registered with registerTab.
@@ -2960,6 +3008,8 @@ const ProofsTab = registerTab((() => {
       btn('Restart this proof', () => { progress[p.id] = { k: 0, fb: null, wrong: [] }; renderBuilder(); }),
       btn('Show the whole proof', () => { progress[p.id] = { k: p.steps.length, fb: null, wrong: [] }; renderBuilder(); }),
     ]));
+    const ls = typeof leanForProof === 'function' && leanForProof(p.id);
+    if (ls) main.appendChild(leanBox(p.title, ls, p.pw));
   }
   const btn = (t, f) => { const b = el('button', { class: 'btn small', text: t }); b.addEventListener('click', f); return b; };
   function renderFlaws() {
@@ -3691,6 +3741,93 @@ const RelationsTab = registerTab((() => {
 })());
 
 /* =====================================================================
+   Copy as Lean: Lean 4 / Mathlib statements for reference theorems,
+   proofs and practice answers. tools: leanBox(), leanText() in the core.
+   ===================================================================== */
+const G_ = '{G : Type*} [Group G]';
+const LEAN = {
+  'Division Theorem': { stmt: '(a b : ℤ) (hb : 0 < b) : a = b * (a / b) + a % b ∧ 0 ≤ a % b ∧ a % b < b', proof: '⟨(Int.mul_ediv_add_emod a b).symm, Int.emod_nonneg a hb.ne\', Int.emod_lt_of_pos a hb⟩' },
+  'Greatest common divisor': { stmt: '(a b : ℕ) : Nat.gcd a b ∣ a ∧ Nat.gcd a b ∣ b', proof: '⟨Nat.gcd_dvd_left a b, Nat.gcd_dvd_right a b⟩' },
+  "Bézout's Identity": { stmt: '(a b : ℕ) : (Nat.gcd a b : ℤ) = a * Nat.gcdA a b + b * Nat.gcdB a b', proof: 'Nat.gcd_eq_gcd_ab a b' },
+  "Euclid's Lemma": { stmt: '{p a b : ℕ} (hp : p.Prime) (h : p ∣ a * b) : p ∣ a ∨ p ∣ b', proof: 'hp.dvd_mul.mp h' },
+  'Fundamental Theorem of Arithmetic': { stmt: '(n : ℕ) (hn : n ≠ 0) : (Nat.primeFactorsList n).prod = n', proof: 'Nat.prod_primeFactorsList hn' },
+  'Well-Ordering Principle': { stmt: '(S : Set ℕ) (h : S.Nonempty) : ∃ m ∈ S, ∀ n ∈ S, m ≤ n', proof: 'by classical exact ⟨Nat.find h, Nat.find_spec h, fun n hn => Nat.find_min\' h hn⟩' },
+  'Principle of Mathematical Induction': { stmt: '(P : ℕ → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) (n : ℕ) : P n', proof: 'Nat.rec h0 hs n' },
+  'Euler φ function': { stmt: ': Nat.totient 12 = 4', proof: 'by decide', concrete: true },
+  'Identity and inverses are unique': { stmt: `${G_} (a b : G) (h : a * b = 1) : a⁻¹ = b`, proof: 'inv_eq_of_mul_eq_one_right h' },
+  'Inverse of Product': { stmt: `${G_} (a b : G) : (a * b)⁻¹ = b⁻¹ * a⁻¹`, proof: 'mul_inv_rev a b' },
+  'Cancellation Laws': { stmt: `${G_} (a b c : G) (h : a * b = a * c) : b = c`, proof: 'mul_left_cancel h' },
+  'One-Step Subgroup Test': { stmt: `${G_} (s : Set G) (hs : s.Nonempty) (h : ∀ x ∈ s, ∀ y ∈ s, x * y⁻¹ ∈ s) : ∃ H : Subgroup G, (H : Set G) = s`, proof: '⟨Subgroup.ofDiv s hs h, rfl⟩' },
+  'Intersection of Subgroups is Subgroup': { stmt: `${G_} (H K : Subgroup G) (x : G) : x ∈ H ⊓ K ↔ x ∈ H ∧ x ∈ K`, proof: 'Subgroup.mem_inf' },
+  'Centre': { stmt: `${G_} (g : G) : g ∈ Subgroup.center G ↔ ∀ h : G, h * g = g * h`, proof: 'Subgroup.mem_center_iff' },
+  'Subgroup of Abelian Group is Normal': { stmt: '{G : Type*} [CommGroup G] (H : Subgroup G) : H.Normal', proof: 'inferInstance' },
+  'Subgroup of Index 2 is Normal': { stmt: `${G_} (H : Subgroup G) (h : H.index = 2) : H.Normal`, proof: 'Subgroup.normal_of_index_eq_two h' },
+  'Cyclic Group is Abelian': { stmt: `${G_} [IsCyclic G] (a b : G) : a * b = b * a`, proof: 'by let := IsCyclic.commGroup (α := G); exact mul_comm a b' },
+  'Trivial Group is Cyclic Group': { stmt: `${G_} [Subsingleton G] : IsCyclic G`, proof: 'inferInstance' },
+  'Order of Cyclic Group equals Order of Generator': { stmt: `${G_} (g : G) : Nat.card (Subgroup.zpowers g) = orderOf g`, proof: 'Nat.card_zpowers g' },
+  'Group whose Order equals Order of Element is Cyclic': { stmt: `${G_} [Finite G] (g : G) (h : orderOf g = Nat.card G) : IsCyclic G`, proof: 'isCyclic_of_orderOf_eq_card g h' },
+  'Order of Subgroup of Cyclic Group': { stmt: `${G_} (x : G) {k : ℕ} (hk : k ≠ 0) : orderOf (x ^ k) = orderOf x / Nat.gcd (orderOf x) k`, proof: 'orderOf_pow\' x hk' },
+  'Subgroup of Cyclic Group is Cyclic': { stmt: `${G_} [IsCyclic G] (H : Subgroup G) : IsCyclic H`, proof: 'inferInstance' },
+  'Subgroup of Finite Cyclic Group is Determined by Order': { stmt: `${G_} [IsCyclic G] [Finite G] (H K : Subgroup G) : H = K ↔ Nat.card H = Nat.card K`, proof: 'IsCyclic.subgroup_eq_iff_card_eq' },
+  'Cyclic Groups of Same Order are Isomorphic': { stmt: '{G H : Type*} [Group G] [Group H] [IsCyclic G] [IsCyclic H] (h : Nat.card G = Nat.card H) : Nonempty (G ≃* H)', proof: '⟨mulEquivOfCyclicCardEq h⟩' },
+  'Finite Cyclic Group is Isomorphic to Integers under Modulo Addition': { stmt: `${G_} (h : IsCyclic G) : Nonempty (Multiplicative (ZMod (Nat.card G)) ≃* G)`, proof: '⟨zmodCyclicMulEquiv h⟩' },
+  'Infinite Cyclic Group is Isomorphic to Integers': { stmt: '{G : Type*} [AddGroup G] [IsAddCyclic G] [Infinite G] : Nonempty (ℤ ≃+ G)', proof: '⟨intCyclicAddEquiv⟩' },
+  'Subgroup of Infinite Cyclic Group is Infinite Cyclic Group': { stmt: '(H : AddSubgroup ℤ) : IsAddCyclic H', proof: 'AddSubgroup.isAddCyclic H' },
+  'Epimorphism from Integers to Cyclic Group': { stmt: `${G_} (g x : G) (hx : x ∈ Subgroup.zpowers g) : ∃ n : ℤ, g ^ n = x`, proof: 'Subgroup.mem_zpowers_iff.mp hx' },
+  'Homomorphic Image of Cyclic Group is Cyclic Group': { stmt: '{G H : Type*} [Group G] [Group H] [IsCyclic G] (f : G →* H) (hf : Function.Surjective f) : IsCyclic H', proof: 'isCyclic_of_surjective f hf' },
+  'Group Direct Product of Cyclic Groups': { stmt: '{M N : Type*} [Group M] [Group N] : IsCyclic (M × N) ↔ IsCyclic M ∧ IsCyclic N ∧ (Nat.card M).Coprime (Nat.card N)', proof: 'Group.isCyclic_prod_iff' },
+  'Prime Group is Cyclic': { stmt: `${G_} {p : ℕ} [Fact p.Prime] (h : Nat.card G = p) : IsCyclic G`, proof: 'isCyclic_of_prime_card h' },
+  'Prime Group has no Proper Subgroups': { stmt: `${G_} [Fact (Nat.card G).Prime] (H : Subgroup G) : H = ⊥ ∨ H = ⊤`, proof: 'Subgroup.eq_bot_or_eq_top_of_prime_card H' },
+  'Group of Prime Order p has p−1 Elements of Order p': { stmt: `${G_} [Fintype G] {p : ℕ} [Fact p.Prime] (h : Fintype.card G = p) (x : G) (hx : x ≠ 1) : orderOf x = p`, proof: 'orderOf_eq_prime (h ▸ pow_card_eq_one) hx' },
+  'Cyclic Group is Simple iff Prime': { stmt: `${G_} {p : ℕ} [Fact p.Prime] (h : Nat.card G = p) : IsSimpleGroup G`, proof: 'isSimpleGroup_of_prime_card h' },
+  'Complex roots of unity': { stmt: '(n : ℕ) [NeZero n] : IsCyclic (rootsOfUnity n ℂ)', proof: 'inferInstance' },
+  'Primitive root (number theory)': { stmt: ': IsCyclic (ZMod 7)ˣ', proof: 'by have : Fact (Nat.Prime 7) := ⟨by decide⟩; exact inferInstance', concrete: true },
+  'Order of Automorphism Group of Cyclic Group': { stmt: `${G_} [Finite G] [IsCyclic G] : Nat.card (MulAut G) = Nat.totient (Nat.card G)`, proof: 'IsCyclic.card_mulAut G' },
+  'Permutation; symmetric group': { stmt: '(n : ℕ) : Fintype.card (Equiv.Perm (Fin n)) = n.factorial', proof: 'by simp [Fintype.card_perm]' },
+  'Existence and Uniqueness of Cycle Decomposition': { stmt: '{α : Type*} {σ τ : Equiv.Perm α} (h : σ.Disjoint τ) : Commute σ τ', proof: 'h.commute' },
+  'Order of Product of Disjoint Permutations': { stmt: '{α : Type*} [Fintype α] [DecidableEq α] (σ : Equiv.Perm α) : σ.cycleType.lcm = orderOf σ', proof: 'Equiv.Perm.lcm_cycleType σ' },
+  'Transposition': { stmt: '{α : Type*} [Finite α] [DecidableEq α] : Subgroup.closure {σ : Equiv.Perm α | σ.IsSwap} = ⊤', proof: 'Equiv.Perm.closure_isSwap' },
+  'Sign of a permutation; even permutation': { stmt: '{α : Type*} [Fintype α] [DecidableEq α] (σ τ : Equiv.Perm α) : Equiv.Perm.sign (σ * τ) = Equiv.Perm.sign σ * Equiv.Perm.sign τ', proof: 'Equiv.Perm.sign_mul σ τ' },
+  'Alternating group': { stmt: '{α : Type*} [Fintype α] [DecidableEq α] [Nontrivial α] : 2 * Fintype.card (alternatingGroup α) = Fintype.card (Equiv.Perm α)', proof: 'two_mul_card_alternatingGroup' },
+  "Cayley's Representation Theorem": { stmt: '(G : Type*) [Group G] : Nonempty (G ≃* (MulAction.toPermHom G G).range)', proof: '⟨Equiv.Perm.subgroupOfMulAction G G⟩' },
+  'Alternating Group is Simple except on 4 Letters': { stmt: '{α : Type*} [Fintype α] [DecidableEq α] (h : 5 ≤ Nat.card α) : IsSimpleGroup (alternatingGroup α)', proof: 'alternatingGroup.isSimpleGroup h' },
+  'Index of a subgroup': { stmt: `${G_} (H : Subgroup G) : H.index * Nat.card H = Nat.card G`, proof: 'H.index_mul_card' },
+  "Lagrange's Theorem": { stmt: `${G_} (H : Subgroup G) : Nat.card H ∣ Nat.card G`, proof: 'Subgroup.card_subgroup_dvd_card H' },
+  'Order of Element Divides Order of Finite Group': { stmt: `${G_} [Fintype G] (x : G) : orderOf x ∣ Fintype.card G`, proof: 'orderOf_dvd_card' },
+  "Euler's Theorem": { stmt: '{n : ℕ} (x : (ZMod n)ˣ) : x ^ Nat.totient n = 1', proof: 'ZMod.pow_totient x' },
+  "Fermat's Little Theorem": { stmt: '{p : ℕ} [Fact p.Prime] (a : ZMod p) (ha : a ≠ 0) : a ^ (p - 1) = 1', proof: 'ZMod.pow_card_sub_one_eq_one ha' },
+  "Cauchy's Group Theorem": { stmt: `${G_} [Fintype G] (p : ℕ) [Fact p.Prime] (h : p ∣ Fintype.card G) : ∃ x : G, orderOf x = p`, proof: 'exists_prime_orderOf_dvd_card p h' },
+  'All Elements Self-Inverse then Abelian': { stmt: `${G_} (h : Monoid.exponent G = 2) (a b : G) : a * b = b * a`, proof: 'mul_comm_of_exponent_two h a b' },
+  'Prime Group is Simple': { stmt: `${G_} {p : ℕ} [Fact p.Prime] (h : Nat.card G = p) : IsSimpleGroup G`, proof: 'isSimpleGroup_of_prime_card h' },
+  'Abelian Group is Simple iff Prime': { stmt: '{G : Type*} [CommGroup G] : IsSimpleGroup G ↔ (Nat.card G).Prime', proof: 'CommGroup.is_simple_iff_prime_card' },
+  'Group of Order Prime Squared is Abelian': { stmt: `${G_} {p : ℕ} [Fact p.Prime] (h : Nat.card G = p ^ 2) : IsMulCommutative G`, proof: 'IsPGroup.isMulCommutative_of_card_eq_prime_sq h' },
+};
+/* the Proofs tab reuses the reference statements */
+const LEAN_PROOFS = {
+  prime: 'Prime Group is Cyclic', subcyc: 'Subgroup of Cyclic Group is Cyclic', lagrange: "Lagrange's Theorem", exp2: 'All Elements Self-Inverse then Abelian',
+  cycab: 'Cyclic Group is Abelian', order: 'Order of Subgroup of Cyclic Group', euler: "Euler's Theorem", index2: 'Subgroup of Index 2 is Normal',
+  units: { stmt: '(m : ℕ) [NeZero m] : Fintype.card (ZMod m)ˣ = Nat.totient m', proof: 'ZMod.card_units_eq_totient m' },
+};
+const leanForProof = (id) => (typeof LEAN_PROOFS[id] === 'string' ? LEAN[LEAN_PROOFS[id]] : LEAN_PROOFS[id]);
+/* concrete facts behind some practice answers; checked by `decide` */
+const LEAN_PRACTICE = {
+  gcd: (a, b) => ({ stmt: `: Nat.gcd ${a} ${b} = ${Grp.gcd(a, b)}`, proof: 'by decide', concrete: true }),
+  inverse: (a, inv, m) => ({ stmt: `: (${a} : ZMod ${m}) * ${inv} = 1`, proof: 'by decide', concrete: true }),
+  powmod: (a, e, m) => ({ stmt: `: (${a} : ZMod ${m}) ^ ${e} = ${Grp.powMod(a, e, m)}`, proof: 'by decide', concrete: true }),
+  generators: (n) => ({ stmt: `: Nat.totient ${n} = ${Grp.phi(n)}`, proof: 'by decide', concrete: true }),
+};
+/* Every snippet on this page, for the Lean check and the self-test. */
+function leanSnippets() {
+  const out = Object.entries(LEAN).map(([title, s]) => ({ title, s }));
+  for (const id in LEAN_PROOFS) out.push({ title: 'Proofs: ' + id, s: leanForProof(id) });
+  for (const [a, b] of [[252, 198], [1071, 462], [17, 5]]) out.push({ title: 'practice gcd', s: LEAN_PRACTICE.gcd(a, b) });
+  for (const [a, m] of [[3, 10], [5, 12], [7, 20], [4, 9]]) out.push({ title: 'practice inverse', s: LEAN_PRACTICE.inverse(a, ZmodTab.inverseMod(a, m), m) });
+  for (const [a, e, m] of [[7, 100, 13], [3, 400, 19], [2, 97, 15], [5, 222, 17]]) out.push({ title: 'practice powmod', s: LEAN_PRACTICE.powmod(a, e, m) });
+  for (const n of [5, 12, 36, 40]) out.push({ title: 'practice generators', s: LEAN_PRACTICE.generators(n) });
+  return out;
+}
+
+/* =====================================================================
    Tab: Reference
    ===================================================================== */
 const ReferenceTab = registerTab((() => {
@@ -3705,7 +3842,7 @@ const ReferenceTab = registerTab((() => {
     /* Ch. 2 */
     ['The integers', Th, 'Well-Ordering Principle', 'Well-Ordering_Principle', 'Every non-empty subset of $\\N$ has a smallest element.', '', '<code>Nat.find</code>, <code>WellFounded.min</code>'],
     ['The integers', Th, 'Principle of Mathematical Induction', 'Principle_of_Mathematical_Induction', 'If $\\map P 0$ holds and $\\map P k \\implies \\map P {k + 1}$ for all $k$, then $\\map P n$ holds for all $n \\in \\N$.', 'Judson states first and second (strong) induction.', '<code>Nat.rec</code>, the <code>induction</code> tactic'],
-    ['The integers', Th, 'Division Theorem', 'Division_Theorem', 'For $a, b \\in \\Z$ with $b \\ne 0$ there are unique $q, r \\in \\Z$ with $a = q b + r$ and $0 \\le r < \\size b$.', 'Judson: the Division Algorithm.', '<code>Int.ediv_add_emod</code>, <code>Int.emod_nonneg</code>, <code>Int.emod_lt_of_pos</code>'],
+    ['The integers', Th, 'Division Theorem', 'Division_Theorem', 'For $a, b \\in \\Z$ with $b \\ne 0$ there are unique $q, r \\in \\Z$ with $a = q b + r$ and $0 \\le r < \\size b$.', 'Judson: the Division Algorithm.', '<code>Int.mul_ediv_add_emod</code>, <code>Int.emod_nonneg</code>, <code>Int.emod_lt_of_pos</code>'],
     ['The integers', D, 'Divisor', 'Definition:Divisor_(Algebra)/Integer', '$x \\divides y \\iff \\exists t \\in \\Z : y = t x$.', 'Judson writes $a \\mid b$.', '<code>a \\u2223 b</code> (<code>Dvd</code>)'],
     ['The integers', D, 'Greatest common divisor', 'Definition:Greatest_Common_Divisor/Integers', 'For $a, b$ not both $0$, $\\gcd \\set {a, b}$ is the largest $d \\in \\Z_{>0}$ with $d \\divides a$ and $d \\divides b$. Equivalently, it is the positive common divisor that every common divisor divides.', 'Judson: $\\gcd(a, b)$.', '<code>Nat.gcd</code>, <code>Int.gcd</code>'],
     ['The integers', D, 'Coprime', 'Definition:Coprime/Integers', '$a \\perp b$ iff $\\gcd \\set {a, b} = 1$.', 'Judson: "relatively prime".', '<code>Nat.Coprime a b</code>'],
@@ -3765,7 +3902,7 @@ const ReferenceTab = registerTab((() => {
     ['Cyclic groups', Th, 'Finite Cyclic Group is Isomorphic to Integers under Modulo Addition', 'Finite_Cyclic_Group_is_Isomorphic_to_Integers_under_Modulo_Addition', 'A cyclic group of order $m$ is isomorphic to $\\struct {\\Z_m, +_m}$.', 'Judson identifies them, writing $\\Z_n$ for both.', '<code>zmodCyclicMulEquiv</code>'],
     ['Cyclic groups', Th, 'Infinite Cyclic Group is Isomorphic to Integers', 'Infinite_Cyclic_Group_is_Isomorphic_to_Integers', 'An infinite cyclic group is isomorphic to $\\struct {\\Z, +}$. So there is only one infinite cyclic group up to isomorphism.', '', '<code>intCyclicAddEquiv</code>'],
     ['Cyclic groups', Th, 'Generators of Infinite Cyclic Group', 'Generators_of_Infinite_Cyclic_Group', 'An infinite cyclic group $\\gen g$ has exactly two generators, $g$ and $g^{-1}$.', '', ''],
-    ['Cyclic groups', Th, 'Subgroup of Infinite Cyclic Group is Infinite Cyclic Group', 'Subgroup_of_Infinite_Cyclic_Group_is_Infinite_Cyclic_Group', 'Every non-trivial subgroup of an infinite cyclic group is infinite cyclic. In $\\Z$ they are the $k\\Z$ (' + pwLink('Subgroups_of_Additive_Group_of_Integers') + ').', '', '<code>Int.subgroup_cyclic</code>'],
+    ['Cyclic groups', Th, 'Subgroup of Infinite Cyclic Group is Infinite Cyclic Group', 'Subgroup_of_Infinite_Cyclic_Group_is_Infinite_Cyclic_Group', 'Every non-trivial subgroup of an infinite cyclic group is infinite cyclic. In $\\Z$ they are the $k\\Z$ (' + pwLink('Subgroups_of_Additive_Group_of_Integers') + ').', '', '<code>AddSubgroup.isAddCyclic</code>'],
     ['Cyclic groups', Th, 'Epimorphism from Integers to Cyclic Group', 'Epimorphism_from_Integers_to_Cyclic_Group', 'For a cyclic $\\gen a$, $n \\mapsto a^n$ is a homomorphism from $\\struct {\\Z, +}$ onto $\\gen a$.', '', '<code>zpowersHom</code>'],
     ['Cyclic groups', Th, 'Homomorphic Image of Cyclic Group is Cyclic Group', 'Homomorphic_Image_of_Cyclic_Group_is_Cyclic_Group', 'The image of a cyclic group under a homomorphism is cyclic. So every ' + pwLink('Quotient_Group_of_Cyclic_Group', 'quotient of a cyclic group') + ' is cyclic.', '', '<code>MonoidHom.map_cyclic</code>, <code>isCyclic_of_surjective</code>, <code>IsCyclic.quotient</code>'],
     ['Cyclic groups', Th, 'Group Direct Product of Cyclic Groups', 'Group_Direct_Product_of_Cyclic_Groups', 'For finite cyclic $G$, $H$ of orders $n$, $m$: $G \\times H$ is cyclic iff $n \\perp m$. Example: $C_2 \\times C_3$ is cyclic, $C_2 \\times C_2$ is not.', '', '<code>Group.isCyclic_prod_iff</code>'],
@@ -3831,10 +3968,11 @@ const ReferenceTab = registerTab((() => {
       const text = norm([e.title, e.body, e.judson, e.lean, e.topic, e.kind, 'mathlib lean judson proofwiki'].join(' '));
       if (q && !q.split(/\s+/).every((w) => text.includes(w))) continue;
       if (e.topic !== lastTopic) { box.appendChild(el('h3', { class: 'ref-topic', text: e.topic })); lastTopic = e.topic; }
-      box.appendChild(el('div', { class: 'ref-entry' + (e.kind === Th ? ' thm' : '') + (e.beyond ? ' beyond' : ''), html: md(`
+      const entry = box.appendChild(el('div', { class: 'ref-entry' + (e.kind === Th ? ' thm' : '') + (e.beyond ? ' beyond' : ''), html: md(`
         <div class="ref-head"><span class="kind">${e.kind}</span><span>${e.title}</span>${e.beyond ? '<span class="pill beyond">beyond Ch. 6</span>' : ''}</div>
         <div class="ref-body"><p>${e.body}</p></div>
         <div class="ref-meta">${e.pw ? `<b>ProofWiki</b><span>${pwLink(e.pw)}</span>` : '<b>ProofWiki</b><span class="muted">no single page</span>'}${e.judson ? `<b>Judson</b><span>${e.judson}</span>` : ''}${e.lean ? `<b>Mathlib</b><span>${e.lean.replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))}</span>` : ''}</div>`) }));
+      if (LEAN[e.title]) entry.appendChild(leanBox(e.title, LEAN[e.title], e.pw));
       shown++;
     }
     $('ref-count').textContent = `${shown} of ${E.length} entries`;
@@ -3853,7 +3991,7 @@ const ReferenceTab = registerTab((() => {
       ['complex n-th roots of unity', '$U_n$', '(no fixed symbol)', '<code>rootsOfUnity n ℂ</code>'],
       ['circle group, nonzero complexes', '$K$, $\\C_{\\ne 0}$', '$\\mathbb T$, $\\C^*$', '<code>Circle</code>, <code>ℂˣ</code>'],
       ['divides, gcd, coprime', '$a \\divides b$, $\\gcd \\set {a, b}$, $a \\perp b$', '$a \\mid b$, $\\gcd(a, b)$, "relatively prime"', '<code>a ∣ b</code>, <code>Nat.gcd a b</code>, <code>Nat.Coprime a b</code>'],
-      ['division with remainder', 'Division Theorem', 'Division Algorithm', '<code>Int.ediv_add_emod</code>'],
+      ['division with remainder', 'Division Theorem', 'Division Algorithm', '<code>Int.mul_ediv_add_emod</code>'],
       ['Euler φ', '$\\map \\phi n$', '$\\phi(n)$', '<code>Nat.totient n</code>'],
       ['dihedral group', '$D_n = \\gen {\\alpha, \\beta}$, order $2n$', '$D_n$ generated by $r$, $s$', '<code>DihedralGroup n</code>: <code>r i</code>, <code>sr i</code>'],
       ['symmetric group, product', '$S_n$, $\\pi \\rho = \\pi \\circ \\rho$', '$S_n$, $\\sigma \\tau$ (right to left)', '<code>Equiv.Perm (Fin n)</code>, <code>σ * τ</code>'],
@@ -3883,6 +4021,7 @@ const PracticeTab = registerTab((() => {
     const opts = shuffle([String(answer)].concat(shuffle(w).slice(0, 3)));
     return { q, options: opts, correct: opts.indexOf(String(answer)), explain };
   };
+  const withLean = (s, title, Q) => Object.assign(Q, { lean: s, leanTitle: title });
   const someGroups = () => ['Z6', 'Z8', 'Z12', 'U7', 'U8', 'U9', 'D3', 'D4', 'D5', 'Q', 'K4', 'S3', 'A4', 'C4xC2', 'C3xC3', 'Dic3'].map((id) => Cat.get(id));
   const distract = (ans, pool) => shuffle(pool.filter((x) => String(x) !== String(ans))).slice(0, 3);
   const GEN = {
@@ -3893,19 +4032,19 @@ const PracticeTab = registerTab((() => {
     },
     generators: () => {
       const n = randInt(5, 40), ph = Grp.phi(n);
-      return mcq(md(`How many generators does $C_{${n}}$ have?`), ph, distract(ph, [n - 1, Grp.tau(n), Math.floor(n / 2), ph + 2, ph - 2, 1, n].filter((x) => x > 0)),
-        md(`$a^k$ generates iff $k \\perp ${n}$, so there are $\\phi(${n}) = ${ph}$ generators.`));
+      return withLean(LEAN_PRACTICE.generators(n), 'How many generators does C_' + n + ' have? (phi(' + n + '))', mcq(md(`How many generators does $C_{${n}}$ have?`), ph, distract(ph, [n - 1, Grp.tau(n), Math.floor(n / 2), ph + 2, ph - 2, 1, n].filter((x) => x > 0)),
+        md(`$a^k$ generates iff $k \\perp ${n}$, so there are $\\phi(${n}) = ${ph}$ generators.`)));
     },
     gcd: () => {
       const g = randInt(1, 15), a = g * randInt(2, 30), b = g * randInt(2, 30), d = Grp.gcd(a, b), R = Grp.egcd(a, b);
-      return mcq(md(`What is $\\gcd \\set {${a}, ${b}}$?`), d, distract(d, [g, 2 * d, d + 1, 1, Grp.lcm(a, b), Math.abs(a - b)].filter((x) => x > 0)),
-        md(`Euclid: ${R.steps.map((s) => `$${s.a} = ${s.q} \\cdot ${s.b} + ${s.r}$`).join('; ')}. The last non-zero remainder is $${d}$, and $${a} \\cdot (${R.x}) + ${b} \\cdot (${R.y}) = ${d}$.`));
+      return withLean(LEAN_PRACTICE.gcd(a, b), `gcd{${a}, ${b}}`, mcq(md(`What is $\\gcd \\set {${a}, ${b}}$?`), d, distract(d, [g, 2 * d, d + 1, 1, Grp.lcm(a, b), Math.abs(a - b)].filter((x) => x > 0)),
+        md(`Euclid: ${R.steps.map((s) => `$${s.a} = ${s.q} \\cdot ${s.b} + ${s.r}$`).join('; ')}. The last non-zero remainder is $${d}$, and $${a} \\cdot (${R.x}) + ${b} \\cdot (${R.y}) = ${d}$.`)));
     },
     inverse: () => {
       const m = pick([7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21]), units = [...Array(m).keys()].filter((k) => Grp.gcd(k, m) === 1 && k > 1);
       const a = pick(units), inv = ZmodTab.inverseMod(a, m);
-      return mcq(md(`In $\\Z'_{${m}}$, what is the inverse of $${a}$?`), inv, distract(inv, units.concat([m - a])),
-        md(`$${a} \\times ${inv} = ${a * inv} \\equiv 1 \\pmod{${m}}$. Bézout gives $${a} x + ${m} y = 1$, and $x \\bmod ${m}$ is the inverse.`));
+      return withLean(LEAN_PRACTICE.inverse(a, inv, m), `the inverse of ${a} modulo ${m}`, mcq(md(`In $\\Z'_{${m}}$, what is the inverse of $${a}$?`), inv, distract(inv, units.concat([m - a])),
+        md(`$${a} \\times ${inv} = ${a * inv} \\equiv 1 \\pmod{${m}}$. Bézout gives $${a} x + ${m} y = 1$, and $x \\bmod ${m}$ is the inverse.`)));
     },
     subgroup: () => {
       const G = pick(someGroups().filter((H) => H.n <= 12));
@@ -3947,8 +4086,8 @@ const PracticeTab = registerTab((() => {
     },
     powmod: () => {
       const m = pick([5, 7, 11, 13, 17, 19, 10, 12, 15]), a = randInt(2, m - 1), e = randInt(20, 400), r = Grp.powMod(a, e, m);
-      return mcq(md(`What is $${a}^{${e}} \\bmod ${m}$?`), r, distract(r, [...Array(m).keys()]),
-        md(`${Grp.gcd(a, m) === 1 ? `$\\phi(${m}) = ${Grp.phi(m)}$ and $${e} \\equiv ${e % Grp.phi(m)} \\pmod{${Grp.phi(m)}}$, so by Euler $${a}^{${e}} \\equiv ${a}^{${e % Grp.phi(m)}} \\equiv ${r}$.` : `Use repeated squaring: the answer is $${r}$.`}`));
+      return withLean(LEAN_PRACTICE.powmod(a, e, m), `${a}^${e} mod ${m}`, mcq(md(`What is $${a}^{${e}} \\bmod ${m}$?`), r, distract(r, [...Array(m).keys()]),
+        md(`${Grp.gcd(a, m) === 1 ? `$\\phi(${m}) = ${Grp.phi(m)}$ and $${e} \\equiv ${e % Grp.phi(m)} \\pmod{${Grp.phi(m)}}$, so by Euler $${a}^{${e}} \\equiv ${a}^{${e % Grp.phi(m)}} \\equiv ${r}$.` : `Use repeated squaring: the answer is $${r}$.`}`)));
     },
   };
   const TOPICS = { order: 'Order of an element', generators: 'Generators of C\u2099', gcd: 'gcd and Euclid', inverse: "Inverses in \u2124\u2032\u2098", subgroup: 'Subgroup or not?', cyclic: 'Cyclic or not?', leaf: 'Taxonomy', perm: 'Permutations', index: 'Index and Lagrange', powmod: 'Powers mod m' };
@@ -3983,6 +4122,7 @@ const PracticeTab = registerTab((() => {
     card.classList.add(right ? 'right' : 'wrong');
     card.querySelectorAll('label.opt').forEach((l, j) => { if (j === Q.correct) l.classList.add('is-correct'); else if (j === i) l.classList.add('is-chosen-wrong'); l.querySelector('input').disabled = true; });
     card.querySelector('.explain').classList.remove('hidden');
+    if (Q.lean) card.appendChild(leanBox('Practice: ' + Q.leanTitle, Q.lean));
     $('pr-score').textContent = `Score: ${score} / ${total}`;
     $('pr-streak').textContent = streak >= 2 ? `streak ${streak}` : '';
   }
@@ -4071,6 +4211,22 @@ registerChecks((check) => {
     return true;
   });
   check('reference: every entry has a title, a statement and a topic; at least 90 entries', () => ReferenceTab.E.length >= 90 && ReferenceTab.E.every((e) => e.title && e.body && e.topic));
+  check('lean: every snippet belongs to a reference entry, every proof in the Proofs tab has one, and there are at least 50', () =>
+    Object.keys(LEAN).every((t) => ReferenceTab.E.some((e) => e.title === t)) && ProofsTab.PROOFS.every((p) => leanForProof(p.id)) && Object.keys(LEAN).length >= 50);
+  check('lean: copied exercises import Mathlib, end in sorry and quote the Mathlib proof; concrete facts carry their proof', () =>
+    leanSnippets().every(({ title, s }) => {
+      const t = leanText(title, s);
+      return t.startsWith('import Mathlib') && t.includes('example ' + s.stmt) && (s.concrete ? t.includes(':= ' + s.proof) && !t.includes('sorry') : t.trimEnd().endsWith('sorry') && t.includes(s.proof.replace(/^by /, '')));
+    }));
+  check('lean: the practice facts are true (gcd, inverses, powers, totients)', () =>
+    leanSnippets().filter((x) => x.title.startsWith('practice')).every(({ s }) => {
+      let m;
+      if ((m = /Nat.gcd (\d+) (\d+) = (\d+)/.exec(s.stmt))) return Grp.gcd(+m[1], +m[2]) === +m[3];
+      if ((m = /\((\d+) : ZMod (\d+)\) \* (\d+) = 1/.exec(s.stmt))) return (+m[1] * +m[3]) % +m[2] === 1;
+      if ((m = /\((\d+) : ZMod (\d+)\) \^ (\d+) = (\d+)/.exec(s.stmt))) return Grp.powMod(+m[1], +m[3], +m[2]) === +m[4];
+      if ((m = /Nat.totient (\d+) = (\d+)/.exec(s.stmt))) return Grp.phi(+m[1]) === +m[2];
+      return false;
+    }));
 });
 registerDomChecks((check) => {
   const go = (h) => { setHash(h); applyHash(); };
@@ -4205,6 +4361,22 @@ registerDomChecks((check) => {
   });
   check('relationships: clicking an implication arrow shows its card, for every arrow', () =>
     Taxo.IMP_EDGES.every((E) => { RelationsTab.impCard(E); return $('imp-card').textContent.length > 40; }));
+  check('lean: the reference shows a Copy as Lean button for every snippet, and the Proofs tab shows one', () => {
+    go('#reference?q=');
+    const n = document.querySelectorAll('#ref-list .lean-box').length;
+    go('#proofs?proof=prime&view=builder');
+    const p = $('proof-main').querySelector('.lean-box');
+    go('#integers');
+    return n === Object.keys(LEAN).length && p && p.dataset.lean.includes('isCyclic_of_prime_card');
+  });
+  check('lean: answering a gcd practice question shows a Lean fact with the same numbers', () => {
+    $('pr-topic').value = 'gcd';
+    const Q = PracticeTab.newQuestion();
+    const r = document.querySelector(`#pr-card input[value="${Q.correct}"]`); r.checked = true; r.dispatchEvent(new Event('change'));
+    const box = document.querySelector('#pr-card .lean-box');
+    $('pr-topic').value = 'all';
+    return box && box.dataset.lean.includes('Nat.gcd') && box.dataset.lean.includes('= ' + Q.options[Q.correct] + ' := by decide');
+  });
   check('reference: filter narrows the list; topic filter works', () => {
     const all = document.querySelectorAll('#ref-list .ref-entry').length;
     $('ref-search').value = 'lagrange'; ReferenceTab.render();

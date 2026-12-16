@@ -223,6 +223,12 @@
   svg ellipse[role="button"]:focus-visible, svg rect[role="button"]:focus-visible { stroke: var(--accent) !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
   svg path[role="button"]:focus-visible { stroke: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
   table.cayley td.cursor { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* Copy as Lean */
+  .lean-box { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.4rem; }
+  .lean-box .lean-details { flex: 1 1 260px; min-width: 0; }
+  .lean-box summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); padding: 0.25rem 0; }
+  pre.lean-code { margin: 0.3rem 0 0; padding: 0.55rem 0.7rem; background: var(--code-bg); border-radius: 6px; font-size: 0.78rem; line-height: 1.45;
+    overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
   /* narrow screens: let long formulas wrap instead of pushing the page sideways */
   @media (max-width: 640px) {
     .m { white-space: normal; }
@@ -527,6 +533,48 @@ function activatable(node, label, fn, fk) {
 }
 /* 32-bit FNV-1a hash, used to fingerprint the shared blocks */
 function fnv1a(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+/* ---------- "Copy as Lean" ----------
+   A snippet is { stmt, proof, concrete }: stmt is everything after `example`, proof is a Lean term or `by ...`.
+   Exercises are copied with `sorry` and the Mathlib proof as a comment; concrete facts are copied with their proof.
+   LEAN_INFO says how the snippets were checked. */
+const LEAN_INFO = 'Lean 4.36.0, Mathlib v4.36.0 (the versions pinned by the abstract_algebra repository)';
+function leanText(title, s, pw) {
+  const L = ['import Mathlib', '', '-- ' + title];
+  if (pw) L.push('-- ProofWiki: https://proofwiki.org/wiki/' + pw);
+  if (s.concrete) { L.push(`example ${s.stmt} := ${s.proof}`); return L.join('\n') + '\n'; }
+  const tac = s.proof.startsWith('by ') ? s.proof.slice(3) : 'exact ' + s.proof;
+  L.push('-- Exercise: replace `sorry` with a proof. Mathlib already proves it; this closes the goal:');
+  L.push('--   ' + tac.replace(/\n/g, '\n--   '));
+  L.push(`example ${s.stmt} := by`, '  sorry');
+  return L.join('\n') + '\n';
+}
+function copyText(text) {
+  const fallback = () => {
+    const ta = el('textarea', { style: 'position:fixed;left:-9999px;top:0', 'aria-hidden': 'true' });
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+  return Promise.resolve(fallback());
+}
+/* A "Copy as Lean" button with the code underneath in a collapsible box. */
+function leanBox(title, s, pw) {
+  const text = leanText(title, s, pw);
+  const pre = el('pre', { class: 'lean-code', text });
+  const det = el('details', { class: 'lean-details' }, [el('summary', { text: s.concrete ? 'Show the Lean' : 'Show the Lean exercise' }), pre]);
+  const b = el('button', { class: 'btn small lean-copy', type: 'button', text: 'Copy as Lean', title: 'Copies a Lean 4 / Mathlib snippet. Checked with ' + LEAN_INFO + '.' });
+  b.addEventListener('click', () => copyText(text).then((ok) => {
+    b.textContent = ok ? 'Copied \u2713' : 'Select the code below to copy it';
+    if (!ok) det.open = true;
+    setTimeout(() => { b.textContent = 'Copy as Lean'; }, 2200);
+  }));
+  const box = el('div', { class: 'lean-box' }, [b, det]);
+  box.dataset.lean = text;
+  return box;
+}
 /* Shareable links: #tab?key=value&... */
 function readHash() {
   const h = decodeURIComponent((location.hash || '').slice(1)), i = h.indexOf('?');
@@ -1277,7 +1325,7 @@ registerChecks((check) => {
 });
 /* ===== END SHARED CORE ===== */
 /* fingerprints of the two shared blocks, checked by ?selftest */
-const SHARED_HASHES = { core: '94dff967', css: '446aea47' };
+const SHARED_HASHES = { core: 'b84d6944', css: '7e1463b0' };
 
 /* =====================================================================
    Dihedral playground. D_n is Cat.dihedral(n): element index s*n + k is
@@ -1858,6 +1906,20 @@ const PropertiesTab = registerTab((() => {
 /* =====================================================================
    Tab: Reference
    ===================================================================== */
+/* Copy as Lean: Lean 4 / Mathlib statements for the reference theorems (see leanBox in the core) */
+const LEAN = {
+  'Order of Dihedral Group': { stmt: '(n : ℕ) : Nat.card (DihedralGroup n) = 2 * n', proof: 'DihedralGroup.nat_card' },
+  'Group presentation of D<sub>n</sub>': { stmt: '(n : ℕ) : (DihedralGroup.r 1 : DihedralGroup n) ^ n = 1 ∧ (DihedralGroup.sr 0 : DihedralGroup n) * DihedralGroup.sr 0 = 1', proof: '⟨DihedralGroup.r_one_pow_n, DihedralGroup.sr_mul_self 0⟩' },
+  'Product of Generating Elements of Dihedral Group': { stmt: '{n : ℕ} (i j : ZMod n) : DihedralGroup.r i * DihedralGroup.sr j = DihedralGroup.sr (j - i)', proof: 'DihedralGroup.r_mul_sr i j' },
+  'Dihedral Group is Non-Abelian': { stmt: '{n : ℕ} (h1 : n ≠ 1) (h2 : n ≠ 2) : ¬IsMulCommutative (DihedralGroup n)', proof: 'DihedralGroup.not_commutative h1 h2' },
+  'Center of Dihedral Group': { stmt: '{n : ℕ} (hodd : Odd n) (hn : n ≠ 1) : Subgroup.center (DihedralGroup n) = ⊥', proof: 'DihedralGroup.center_eq_bot_of_odd_ne_one hodd hn' },
+  'Element orders': { stmt: '{n : ℕ} [NeZero n] (i : ZMod n) : orderOf (DihedralGroup.r i) = n / Nat.gcd n i.val', proof: 'DihedralGroup.orderOf_r i' },
+  'Subgroups of D<sub>n</sub>': { stmt: '{n : ℕ} (h : n ≠ 1) : ¬IsCyclic (DihedralGroup n)', proof: 'DihedralGroup.not_isCyclic h' },
+  'Subgroup of Index 2 is Normal': { stmt: '{G : Type*} [Group G] (H : Subgroup G) (h : H.index = 2) : H.Normal', proof: 'Subgroup.normal_of_index_eq_two h' },
+  'D<sub>2</sub> and the Klein four-group': { stmt: ': IsKleinFour (DihedralGroup 2)', proof: 'inferInstance', concrete: true },
+};
+const plainTitle = (t) => t.replace(/<sub>(.*?)<\/sub>/g, '_$1').replace(/<[^>]+>/g, '');
+function leanSnippets() { return Object.entries(LEAN).map(([title, s]) => ({ title, s })); }
 const ReferenceTab = registerTab((() => {
   const E = [
     { kind: 'Definition', title: 'Dihedral group', pw: 'Definition:Dihedral_Group', body: 'The dihedral group $D_n$ of order $2n$ is the group of symmetries of the regular $n$-gon.',
@@ -1900,14 +1962,15 @@ const ReferenceTab = registerTab((() => {
     for (const e of E) {
       const text = (e.title + ' ' + e.body + ' ' + (e.judson || '') + ' ' + (e.lean || '') + ' mathlib lean ' + e.kind).toLowerCase();
       if (q && !text.includes(q)) continue;
-      box.appendChild(el('div', { class: 'ref-entry' + (e.kind === 'Theorem' ? ' thm' : '') + (e.beyond ? ' beyond' : ''), html: md(`
+      const entry = box.appendChild(el('div', { class: 'ref-entry' + (e.kind === 'Theorem' ? ' thm' : '') + (e.beyond ? ' beyond' : ''), html: md(`
         <div class="ref-head"><span class="kind">${e.kind}</span><span>${e.title}</span>${e.beyond ? '<span class="pill beyond">beyond Ch. 6</span>' : ''}</div>
         <div class="ref-body"><p>${e.body}</p></div>
         <div class="ref-meta">${e.pw ? `<b>ProofWiki</b><span>${pwLink(e.pw, e.pwText)}</span>` : ''}${e.judson ? `<b>Judson</b><span>${e.judson}</span>` : ''}${e.lean ? `<b>Mathlib</b><span>${e.lean}</span>` : ''}</div>`) }));
+      if (LEAN[e.title]) entry.appendChild(leanBox(plainTitle(e.title), LEAN[e.title], e.pw));
     }
     if (!box.children.length) box.appendChild(el('p', { class: 'muted', text: 'No entries match.' }));
   }
-  return { init, E };
+  return { init, E, LEAN };
 })());
 
 /* =====================================================================
@@ -1979,6 +2042,9 @@ registerChecks((check) => {
     }
     return true;
   });
+  check('lean: every snippet belongs to a reference entry, and the copied text imports Mathlib and ends in sorry (or carries its proof)', () =>
+    Object.keys(LEAN).every((t) => ReferenceTab.E.some((e) => e.title === t)) &&
+    leanSnippets().every(({ title, s }) => { const t = leanText(title, s); return t.startsWith('import Mathlib') && (s.concrete ? !t.includes('sorry') : t.trimEnd().endsWith('sorry')); }));
   check('dihedral: axis names: n = 4, alpha beta is the axis through two edge midpoints; alpha^2 beta through positions 2 and 4', () =>
     Dih.axisName(4, 1) === 'the axis through the midpoint of edge 1\u20132 and the midpoint of edge 3\u20134' && Dih.axisName(4, 2) === 'the axis through position 2 and position 4');
 });
@@ -2060,6 +2126,7 @@ registerDomChecks((check) => {
     setN(6);
     return true;
   });
+  check('lean: the reference shows a Copy as Lean button for every snippet', () => document.querySelectorAll('#ref-list .lean-box').length === Object.keys(LEAN).length);
   check('reference: entries render and the filter works', () => {
     const all = document.querySelectorAll('#ref-list .ref-entry').length;
     $('ref-search').value = 'centre'; $('ref-search').dispatchEvent(new Event('input'));
