@@ -100,6 +100,7 @@
   .m .hi { background: color-mix(in srgb, var(--lit-fill) 45%, transparent); border-radius: 4px; padding: 0 0.1em; }
   .tex-err { color: var(--bad); font-family: ui-monospace, monospace; }
 
+  select { max-width: 100%; }
   select, input[type="text"], input[type="number"] { font-size: 0.92rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
   input[type="number"] { width: 5rem; }
   input[type="range"] { accent-color: var(--accent); }
@@ -206,14 +207,29 @@
   .ref-entry .ref-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; font-weight: 700; }
   .ref-entry .kind { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
   .ref-entry .ref-body p { margin: 0.3rem 0; }
-  .ref-entry .ref-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 0.6rem; }
+  .ref-entry .ref-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1rem 0.6rem; }
   .ref-entry .ref-meta b { color: var(--text); font-weight: 600; }
-  .ref-entry code { font-size: 0.8rem; }
+  .ref-entry code { font-size: 0.8rem; overflow-wrap: anywhere; }
+  .ref-entry .ref-meta span { overflow-wrap: anywhere; min-width: 0; }
 
   footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
   footer.app-footer a { color: var(--accent); }
   #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
   .hidden { display: none !important; }
+  /* keyboard focus */
+  [role="button"]:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, table[tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  svg [role="button"]:focus-visible { outline: none; }
+  svg g[role="button"]:focus-visible rect, svg g[role="button"]:focus-visible circle, svg circle[role="button"]:focus-visible,
+  svg ellipse[role="button"]:focus-visible, svg rect[role="button"]:focus-visible { stroke: var(--accent) !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
+  svg path[role="button"]:focus-visible { stroke: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+  table.cayley td.cursor { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* narrow screens: let long formulas wrap instead of pushing the page sideways */
+  @media (max-width: 640px) {
+    .m { white-space: normal; }
+    main { padding: 0.6rem; }
+    .panel { padding: 0.9rem; border-radius: 0 10px 10px 10px; }
+    nav.tabs button { padding: 0.45rem 0.55rem; font-size: 0.85rem; }
+  }
   @media print {
     nav.tabs, header.app-header p.subtitle, footer.app-footer, .no-print, #selftest-output { display: none !important; }
     body { background: #fff; color: #000; }
@@ -228,7 +244,7 @@
   .poly-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.4rem; text-align: center; }
   svg.poly { width: 100%; max-width: 360px; height: auto; display: block; margin: 0 auto; }
   svg.poly.mini { max-width: 220px; }
-  svg.poly.tiny { max-width: 140px; }
+  svg.poly.tiny { max-width: 190px; }
   .p-home { fill: none; stroke: var(--dim-stroke); stroke-width: 1.2; stroke-dasharray: 4 4; }
   .p-pos { font-size: 11px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
   .p-axis { stroke: var(--ref); stroke-width: 1.6; stroke-dasharray: 7 5; }
@@ -488,6 +504,42 @@ const PW = 'https://proofwiki.org/wiki/';
 function pwLink(slug, text) {
   return `<a class="pw" href="${PW}${slug}" target="_blank" rel="noopener">${text || slug.replace(/^Definition:/, '').replace(/_/g, ' ').replace(/%27/g, "'")}</a>`;
 }
+/* Make a non-button element (an SVG node, a chip, a table cell) work like a button: it can be reached with Tab and
+   triggered with Enter or Space. fk is a stable key: after a keyboard activation re-renders the picture, the new
+   element with the same key gets the focus back. */
+function activatable(node, label, fn, fk) {
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('role', 'button');
+  if (label) node.setAttribute('aria-label', label);
+  if (fk !== undefined) node.setAttribute('data-fk', String(fk));
+  node.addEventListener('click', fn);
+  node.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    const key = node.getAttribute('data-fk');
+    fn(ev);
+    if (key !== null && !node.isConnected) {
+      const again = document.querySelector(`[data-fk="${key.replace(/"/g, '\\"')}"]`);
+      if (again) again.focus();
+    }
+  });
+  return node;
+}
+/* 32-bit FNV-1a hash, used to fingerprint the shared blocks */
+function fnv1a(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+/* Shareable links: #tab?key=value&... */
+function readHash() {
+  const h = decodeURIComponent((location.hash || '').slice(1)), i = h.indexOf('?');
+  const name = i < 0 ? h : h.slice(0, i);
+  return { name, params: Object.fromEntries(new URLSearchParams(i < 0 ? '' : h.slice(i + 1))) };
+}
+function writeHash(name, params) {
+  const q = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+  const h = '#' + name + (q ? '?' + q : '');
+  if (location.hash !== h && decodeURIComponent(location.hash) !== h) setHash(h);
+}
+/* replace the hash without adding a history entry (some file:// contexts refuse replaceState) */
+function setHash(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) { location.hash = h; } }
 
 /* =====================================================================
    tex(): a small LaTeX subset rendered to HTML + CSS.
@@ -1211,8 +1263,21 @@ registerChecks((check) => {
   });
   check('core: tex renderer knows every ProofWiki macro used (\\struct, \\gen, \\order, \\index, \\set, \\eqclass, \\map, \\divides, \\perp)', () =>
     !/tex-err/.test(texParse('\\struct{G, \\circ} \\gen a \\order x \\index G H \\set{e} \\eqclass a m \\map \\phi n a \\divides b a \\perp b \\Z\'_m')));
+  /* The marker strings are built in pieces so that this code does not match them itself. */
+  const slice = (text, begin, end) => { const i = text.indexOf(begin), j = text.indexOf(end); return i < 0 || j < 0 ? '' : text.slice(i, j + end.length); };
+  const js = [...document.scripts].map((s) => s.textContent).find((t) => t.includes('SHARED ' + 'CORE: identical')) || '';
+  const css = [...document.querySelectorAll('style')].map((s) => s.textContent).find((t) => t.includes('BEGIN SHARED ' + 'CSS')) || '';
+  const got = {
+    core: fnv1a(slice(js, '/* ' + '='.repeat(69) + '\n   SHARED ' + 'CORE', '/* ===== END SHARED ' + 'CORE ===== */')),
+    css: fnv1a(slice(css, '/* ===== BEGIN SHARED ' + 'CSS', '/* ===== END SHARED ' + 'CSS ===== */')),
+  };
+  const want = typeof SHARED_HASHES === 'object' ? SHARED_HASHES : {};
+  check(`core: the SHARED CORE and SHARED CSS blocks match the fingerprints stored in this file (${got.core}, ${got.css}). If not, the shared block was edited here only: copy it to the other playground and update SHARED_HASHES in both`,
+    () => got.core === want.core && got.css === want.css);
 });
 /* ===== END SHARED CORE ===== */
+/* fingerprints of the two shared blocks, checked by ?selftest */
+const SHARED_HASHES = { core: '137c6721', css: '446aea47' };
 
 /* =====================================================================
    Dihedral playground. D_n is Cat.dihedral(n): element index s*n + k is
@@ -1227,6 +1292,7 @@ function setN(n) {
   DState.n = n;
   document.querySelectorAll('select.nsel').forEach((s) => { s.value = String(n); });
   for (const f of DState.listeners) f(n);
+  if (typeof stateChanged === 'function') stateChanged();
 }
 function onN(f) { DState.listeners.push(f); }
 function makeNPicker(id) {
@@ -1326,8 +1392,9 @@ class PolygonView {
     svgEl('circle', { cx: 0, cy: 0, r: 3, class: 'p-centre' }, svg);
     this.dots = []; this.labs = [];
     for (let j = 0; j < n; j++) {
-      this.dots.push(svgEl('circle', { r: 9, class: 'p-dot', fill: `hsl(${Math.round(360 * j / n)}, 62%, 52%)` }, svg));
+      this.dots.push(svgEl('circle', { r: o.big ? 14 : 9, class: 'p-dot', fill: `hsl(${Math.round(360 * j / n)}, 62%, 52%)` }, svg));
       const t = svgEl('text', { class: 'p-lab' }, svg); t.textContent = String(j + 1); this.labs.push(t);
+      if (o.big) t.setAttribute('style', 'font-size:28px');
       if (!o.labels) t.setAttribute('visibility', 'hidden');
     }
     this.drawAllAxes();
@@ -1358,8 +1425,8 @@ class PolygonView {
     const fl = [[0.5, 0], [0.84, 0], [0.62, 0.2]].map((p) => (n === 1 ? [0.35 + p[0] * 0.6, p[1] * 0.8] : p));
     this.flag.setAttribute('points', fl.map((p) => T(p).join(',')).join(' '));
     for (let j = 0; j < n; j++) {
-      const v = T(n === 1 ? [1, 0] : this.P(j)), l = T(n === 1 ? [1.2, 0] : this.P(j, 1.19));
-      const lab = n === 1 ? this.toSvg([M[0] * 1.2, M[2] * 1.2]) : l;
+      const lr = this.opts.big ? 1.34 : 1.19, v = T(n === 1 ? [1, 0] : this.P(j)), l = T(n === 1 ? [lr, 0] : this.P(j, lr));
+      const lab = n === 1 ? this.toSvg([M[0] * lr, M[2] * lr]) : l;
       this.dots[j].setAttribute('cx', v[0]); this.dots[j].setAttribute('cy', v[1]);
       this.labs[j].setAttribute('x', lab[0]); this.labs[j].setAttribute('y', lab[1]);
     }
@@ -1406,7 +1473,7 @@ const PolygonTab = registerTab((() => {
   function init() {
     makeNPicker('poly-npick');
     view = new PolygonView($('poly-svg'));
-    target = new PolygonView($('poly-target'), { R: 100, positions: false, axis: false });
+    target = new PolygonView($('poly-target'), { R: 100, positions: false, axis: false, big: true });
     $('poly-a').addEventListener('click', () => move(1, 0));
     $('poly-b').addEventListener('click', () => move(0, 1));
     $('poly-ainv').addEventListener('click', () => move(-1, 0));
@@ -1430,7 +1497,7 @@ const PolygonTab = registerTab((() => {
     const box = clear($('poly-palette'));
     for (let s = 0; s < 2; s++) for (let k = 0; k < n; k++) {
       const c = el('span', { class: 'chip clickable ' + (s ? 'ref' : 'rot'), title: Dih.describe(n, k, s), text: Dih.label(k, s) });
-      c.addEventListener('click', () => move(k, s));
+      activatable(c, 'apply ' + Dih.label(k, s) + ': ' + Dih.describe(n, k, s), () => move(k, s));
       box.appendChild(c);
     }
   }
@@ -1493,13 +1560,18 @@ const PolygonTab = registerTab((() => {
    Tab: Cayley table
    ===================================================================== */
 const TableTab = registerTab((() => {
-  let view, pinned = null;
+  let view, pinned = null, cursor = null;
+  function showCursor() {
+    document.querySelectorAll('#cayley td.cursor').forEach((x) => x.classList.remove('cursor'));
+    const td = cursor && document.querySelector(`#cayley td[data-r="${cursor[0]}"][data-c="${cursor[1]}"]`);
+    if (td) td.classList.add('cursor');
+  }
   function init() {
     makeNPicker('table-npick');
     view = new PolygonView($('table-poly'), { R: 100, positions: true });
     $('table-colour').addEventListener('change', render);
     $('table-comm').addEventListener('click', (ev) => { const b = ev.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); render(); });
-    onN(() => { pinned = null; render(); });
+    onN(() => { pinned = null; cursor = null; render(); });
     render();
   }
   function render() {
@@ -1524,6 +1596,19 @@ const TableTab = registerTab((() => {
     }
     t.addEventListener('mouseover', (ev) => { const td = ev.target.closest('td'); if (td) hover(+td.dataset.r, +td.dataset.c); });
     t.addEventListener('mouseleave', () => { if (pinned) hover(pinned[0], pinned[1]); else highlight(-1, -1); });
+    /* keyboard: Tab to the table, arrow keys move a cursor, Enter or Space plays the product */
+    t.setAttribute('tabindex', '0');
+    t.setAttribute('aria-label', `Cayley table of D${Grp.sub(n)}. Use the arrow keys to move between cells and Enter to play a product on the polygon.`);
+    t.addEventListener('keydown', (ev) => {
+      const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+      cursor = cursor || [0, 0];
+      if (moves[ev.key]) {
+        ev.preventDefault();
+        cursor = [Grp.mod(cursor[0] + moves[ev.key][0], N), Grp.mod(cursor[1] + moves[ev.key][1], N)];
+        showCursor(); hover(cursor[0], cursor[1]);
+      } else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); play(cursor[0], cursor[1]); }
+    });
+    t.addEventListener('focus', () => { cursor = cursor || [0, 0]; showCursor(); hover(cursor[0], cursor[1]); });
     t.addEventListener('click', (ev) => {
       const td = ev.target.closest('td'), th = ev.target.closest('th');
       if (td) play(+td.dataset.r, +td.dataset.c);
@@ -1627,7 +1712,8 @@ const SubgroupsTab = registerTab((() => {
       const tot = l.length * (W + gap) - gap;
       l.forEach((i, j) => { pos[i] = [width / 2 - tot / 2 + j * (W + gap) + W / 2, y]; });
     });
-    const svg = svgEl('svg', { class: 'diag', viewBox: `0 0 ${width} ${height}`, width, height, id: 'sg-svg', role: 'img', 'aria-label': 'Subgroup diagram' });
+    const svg = svgEl('svg', { class: 'diag', viewBox: `0 0 ${width} ${height}`, width, height, id: 'sg-svg', role: 'group', 'aria-label': 'Subgroup diagram of D' + Grp.sub(n) });
+    svg.style.minWidth = Math.round(width * 0.75) + 'px';
     const inRot = (i) => S[i].elems.every((x) => x < n);
     for (const [a, b] of C) {
       const on = selected >= 0 && (a === selected || b === selected);
@@ -1639,7 +1725,7 @@ const SubgroupsTab = registerTab((() => {
       svgEl('rect', { x: -W / 2, y: -15, width: W, height: 30 }, g);
       const t = svgEl('text', { y: -1 }, g); t.textContent = texToSvgText(names[i].tex);
       const s2 = svgEl('text', { y: 11, class: 'sub' }, g); s2.textContent = 'order ' + H.order;
-      g.addEventListener('click', () => { selected = i; diagram(); detail(); });
+      activatable(g, `subgroup ${texToSvgText(names[i].tex)}, order ${H.order}, ${H.cyclic ? 'cyclic' : 'not cyclic'}`, () => { selected = i; diagram(); detail(); }, 'dsg:' + H.key);
     });
     clear($('sg-diagram')).appendChild(svg);
   }
@@ -1739,7 +1825,7 @@ const PropertiesTab = registerTab((() => {
     if (n >= 3) {
       const svg = svgEl('svg', { class: 'poly tiny', viewBox: '-170 -170 340 340', id: 'prop-axes' });
       c.appendChild(svg);
-      axesView = new PolygonView(svg, { R: 100, positions: false, axis: false, allAxes: true });
+      axesView = new PolygonView(svg, { R: 100, positions: false, axis: false, allAxes: true, labels: false });
       axesView.setN(n);
     }
     /* rotation subgroup normal */
@@ -1761,7 +1847,7 @@ const PropertiesTab = registerTab((() => {
     /* where it sits */
     const leaf = n === 1 ? 'Abelian \u2192 Cyclic \u2192 Prime order (D\u2081 \u2245 C\u2082)' : n === 2 ? 'Abelian \u2192 Not cyclic \u2192 Finite (D\u2082 \u2245 K\u2084)' : 'Non-abelian \u2192 Not simple';
     card('Where D<sub>n</sub> sits in the taxonomy', '<span class="pill neutral">' + (n <= 2 ? 'small case' : 'n \u2265 3') + '</span>', `<p>${leaf}. See the
-      <a href="groups-playground.html#relations">Relationships tab</a> of the Groups playground for the whole classification.</p>`);
+      <a href="groups-playground.html#relations?fam=D&n=${n}">Relationships tab</a> of the Groups playground for the whole classification.</p>`);
     card('Groups of order 2p <span class="pill beyond">beyond Ch. 6</span>', '<span class="pill neutral">theorem</span>', `<p>If $p$ is prime, every group of order $2p$ is either $C_{2p}$ or $D_p$
       (${pwLink('Groups_of_Order_2p')}). The proof uses Cauchy's theorem, which comes after Judson's first six chapters.
       ${Grp.isPrime(n) ? `Here $2 \\cdot ${n} = ${2 * n}$, so $D_{${n}}$ is the only non-abelian group of order $${2 * n}$.` : ''}</p>`);
@@ -1902,6 +1988,35 @@ function restrict(G, elems) {
   return t;
 }
 registerDomChecks((check) => {
+  const go = (h) => { setHash(h); applyHash(); };
+  check('links: #subgroups?n=9 opens D9 on the Subgroups tab; changing n updates the hash', () => {
+    go('#subgroups?n=9');
+    const ok1 = CURRENT_TAB === 'subgroups' && DState.n === 9 && document.querySelectorAll('#sg-svg .lat-node').length === Grp.tau(9) + Grp.sigma(9);
+    setN(4);
+    const ok2 = /n=4/.test(location.hash) && /subgroups/.test(location.hash);
+    go('#polygon?n=6');
+    return ok1 && ok2 && DState.n === 6;
+  });
+  check('keyboard: arrow keys move the Cayley table cursor and Enter plays the product', () => {
+    setN(4); go('#table?n=4');
+    const t = $('cayley');
+    t.dispatchEvent(new Event('focus'));
+    t.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    t.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const cur = document.querySelector('#cayley td.cursor');
+    t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const ok = cur && cur.dataset.r === '1' && cur.dataset.c === '1' && $('table-info').textContent.includes('First');
+    go('#polygon?n=6');
+    return ok;
+  });
+  check('keyboard: palette chips and subgroup boxes are buttons with labels; Enter on a chip applies it', () => {
+    setN(6);
+    const chips = [...document.querySelectorAll('#poly-palette [role="button"]')];
+    $('poly-reset').click();
+    chips[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const nodes = [...document.querySelectorAll('#sg-svg [role="button"]')];
+    return chips.length === 12 && chips.every((c) => c.getAttribute('aria-label')) && PolygonTab.view.state.join() === '1,0' && nodes.length > 0 && nodes.every((x) => x.getAttribute('aria-label'));
+  });
   check('polygon: alpha pressed n times returns to e, and beta twice returns to e', () => {
     setN(5);
     $('poly-reset').click();
@@ -1958,23 +2073,33 @@ registerDomChecks((check) => {
    Tabs (hash routing, same convention as the other playgrounds)
    ===================================================================== */
 const TAB_NAMES = ['polygon', 'table', 'subgroups', 'properties', 'reference'];
+/* The hash holds the tab and n, e.g. #subgroups?n=12, so a view can be bookmarked or shared. */
+let CURRENT_TAB = null;
+function stateChanged() { if (CURRENT_TAB) writeHash(CURRENT_TAB, { n: DState.n }); }
 function activateTab(name, scroll) {
   if (!TAB_NAMES.includes(name)) return;
+  CURRENT_TAB = name;
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
+  stateChanged();
   if (scroll && !IN_JSDOM) window.scrollTo(0, 0);
+}
+function applyHash() {
+  const { name, params } = readHash();
+  const n = parseInt(params.n, 10);
+  if (n >= 1 && n <= NMAX && n !== DState.n) setN(n);
+  if (TAB_NAMES.includes(name)) activateTab(name);
 }
 function initTabs() {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest && ev.target.closest('a[href^="#"]');
     if (!a) return;
-    const name = a.getAttribute('href').slice(1);
-    if (TAB_NAMES.includes(name)) { ev.preventDefault(); activateTab(name, true); }
+    const name = a.getAttribute('href').slice(1).split('?')[0];
+    if (TAB_NAMES.includes(name)) { ev.preventDefault(); setHash(a.getAttribute('href')); applyHash(); if (!IN_JSDOM) window.scrollTo(0, 0); }
   });
-  const initial = (location.hash || '').replace('#', '');
-  if (TAB_NAMES.includes(initial)) activateTab(initial);
+  window.addEventListener('hashchange', applyHash);
+  applyHash();
 }
 
 /* =====================================================================
@@ -2013,8 +2138,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-md]').forEach((node) => {
     node.innerHTML = md(node.innerHTML.replace('${pwLink}', pwLink('Definition:Dihedral_Group')).replace('${pwSub}', pwLink('Subgroup_of_Cyclic_Group_is_Cyclic')));
   });
-  initTabs();
   for (const t of TABS) t.init();
+  initTabs();
   if (location.search.includes('selftest')) runSelfTest();
 });
 </script>

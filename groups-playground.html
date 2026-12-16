@@ -100,6 +100,7 @@
   .m .hi { background: color-mix(in srgb, var(--lit-fill) 45%, transparent); border-radius: 4px; padding: 0 0.1em; }
   .tex-err { color: var(--bad); font-family: ui-monospace, monospace; }
 
+  select { max-width: 100%; }
   select, input[type="text"], input[type="number"] { font-size: 0.92rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
   input[type="number"] { width: 5rem; }
   input[type="range"] { accent-color: var(--accent); }
@@ -206,14 +207,29 @@
   .ref-entry .ref-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; font-weight: 700; }
   .ref-entry .kind { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
   .ref-entry .ref-body p { margin: 0.3rem 0; }
-  .ref-entry .ref-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 0.6rem; }
+  .ref-entry .ref-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1rem 0.6rem; }
   .ref-entry .ref-meta b { color: var(--text); font-weight: 600; }
-  .ref-entry code { font-size: 0.8rem; }
+  .ref-entry code { font-size: 0.8rem; overflow-wrap: anywhere; }
+  .ref-entry .ref-meta span { overflow-wrap: anywhere; min-width: 0; }
 
   footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
   footer.app-footer a { color: var(--accent); }
   #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
   .hidden { display: none !important; }
+  /* keyboard focus */
+  [role="button"]:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, table[tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  svg [role="button"]:focus-visible { outline: none; }
+  svg g[role="button"]:focus-visible rect, svg g[role="button"]:focus-visible circle, svg circle[role="button"]:focus-visible,
+  svg ellipse[role="button"]:focus-visible, svg rect[role="button"]:focus-visible { stroke: var(--accent) !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
+  svg path[role="button"]:focus-visible { stroke: color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+  table.cayley td.cursor { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* narrow screens: let long formulas wrap instead of pushing the page sideways */
+  @media (max-width: 640px) {
+    .m { white-space: normal; }
+    main { padding: 0.6rem; }
+    .panel { padding: 0.9rem; border-radius: 0 10px 10px 10px; }
+    nav.tabs button { padding: 0.45rem 0.55rem; font-size: 0.85rem; }
+  }
   @media print {
     nav.tabs, header.app-header p.subtitle, footer.app-footer, .no-print, #selftest-output { display: none !important; }
     body { background: #fff; color: #000; }
@@ -240,7 +256,13 @@
   .nl-a { fill: var(--accent); }
   .nl-r { stroke: var(--lit-fill); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
   .steps { font-family: "Cambria Math", "STIX Two Math", Cambria, serif; font-size: 1rem; line-height: 1.7; }
-  .steps .s { display: block; }
+  .steps .s { display: block; overflow-x: auto; overflow-y: hidden; }
+  /* wide diagrams keep a readable size and scroll sideways on small screens */
+  svg.tax { min-width: 860px; }
+  svg.euler { min-width: 760px; }
+  svg.imp { min-width: 820px; }
+  svg.numline { min-width: 620px; }
+  .big { overflow-x: auto; overflow-y: hidden; }
   .clock { width: 100%; max-width: 340px; height: auto; }
   .ck-ring { fill: none; stroke: var(--border); stroke-width: 2; }
   .ck-dot { fill: var(--panel); stroke: var(--dim-stroke); stroke-width: 1.5; cursor: pointer; }
@@ -638,7 +660,7 @@
     <div id="iso-verdict"></div>
     <h3 class="section-title">Infinite cyclic: &lang;k&rang; in (&#8484;, +)</h3>
     <div class="controls"><label for="zz-k">k</label><input type="number" id="zz-k" value="3"></div>
-    <svg id="zz-line" class="numline" viewBox="0 0 900 90" role="img" aria-label="Number line"></svg>
+    <div class="diagram-wrap"><svg id="zz-line" class="numline" viewBox="0 0 900 90" role="img" aria-label="Number line"></svg></div>
     <div id="zz-info"></div>
     <h3 class="section-title">Fast powers by repeated squaring</h3>
     <div class="controls">
@@ -786,7 +808,7 @@
       <div class="toggles no-print">
         <button class="toggle" id="tax-simple" aria-pressed="false">Highlight the simple groups</button>
       </div>
-      <div class="diagram-wrap"><svg id="tax-svg" class="tax" viewBox="0 0 1040 420" role="img" aria-label="Taxonomy of groups"></svg></div>
+      <div class="diagram-wrap"><svg id="tax-svg" class="tax" viewBox="0 0 1040 420" role="group" aria-label="Taxonomy of groups"></svg></div>
       <div class="row">
         <div class="col" style="flex:2 1 420px"><div class="card" id="tax-card"></div></div>
         <div class="col">
@@ -812,14 +834,14 @@
     <div id="rel-euler" class="hidden">
       <p class="small muted">Regions are kinds of group, and dots are example groups. The yellow and purple <b>hatched</b> regions together are the simple
         groups: prime order (inside Abelian) and non-abelian simple (outside it). Click a region or a dot.</p>
-      <div class="diagram-wrap"><svg id="eu-svg" class="euler" viewBox="0 0 940 520" role="img" aria-label="Overlapping regions of kinds of group"></svg></div>
+      <div class="diagram-wrap"><svg id="eu-svg" class="euler" viewBox="0 0 940 520" role="group" aria-label="Overlapping regions of kinds of group"></svg></div>
       <div class="card" id="eu-card"><p class="muted">Click a region or a dot.</p></div>
     </div>
     <div id="rel-imp" class="hidden">
       <p class="small muted"><span class="pill good">green arrows</span> are theorems (Ch. 2&ndash;6). <span class="pill beyond">purple</span> arrows
         are theorems from later chapters. <span class="pill bad">red dashed</span> arrows are false implications, each with a
         counterexample. Click an arrow.</p>
-      <div class="diagram-wrap"><svg id="imp-svg" class="imp" viewBox="0 0 980 560" role="img" aria-label="Implications between properties"></svg></div>
+      <div class="diagram-wrap"><svg id="imp-svg" class="imp" viewBox="0 0 980 560" role="group" aria-label="Implications between properties"></svg></div>
       <div class="card" id="imp-card"><p class="muted">Click an arrow.</p></div>
     </div>
     <div id="rel-infer" class="hidden">
@@ -920,6 +942,42 @@ const PW = 'https://proofwiki.org/wiki/';
 function pwLink(slug, text) {
   return `<a class="pw" href="${PW}${slug}" target="_blank" rel="noopener">${text || slug.replace(/^Definition:/, '').replace(/_/g, ' ').replace(/%27/g, "'")}</a>`;
 }
+/* Make a non-button element (an SVG node, a chip, a table cell) work like a button: it can be reached with Tab and
+   triggered with Enter or Space. fk is a stable key: after a keyboard activation re-renders the picture, the new
+   element with the same key gets the focus back. */
+function activatable(node, label, fn, fk) {
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('role', 'button');
+  if (label) node.setAttribute('aria-label', label);
+  if (fk !== undefined) node.setAttribute('data-fk', String(fk));
+  node.addEventListener('click', fn);
+  node.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    const key = node.getAttribute('data-fk');
+    fn(ev);
+    if (key !== null && !node.isConnected) {
+      const again = document.querySelector(`[data-fk="${key.replace(/"/g, '\\"')}"]`);
+      if (again) again.focus();
+    }
+  });
+  return node;
+}
+/* 32-bit FNV-1a hash, used to fingerprint the shared blocks */
+function fnv1a(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+/* Shareable links: #tab?key=value&... */
+function readHash() {
+  const h = decodeURIComponent((location.hash || '').slice(1)), i = h.indexOf('?');
+  const name = i < 0 ? h : h.slice(0, i);
+  return { name, params: Object.fromEntries(new URLSearchParams(i < 0 ? '' : h.slice(i + 1))) };
+}
+function writeHash(name, params) {
+  const q = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+  const h = '#' + name + (q ? '?' + q : '');
+  if (location.hash !== h && decodeURIComponent(location.hash) !== h) setHash(h);
+}
+/* replace the hash without adding a history entry (some file:// contexts refuse replaceState) */
+function setHash(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) { location.hash = h; } }
 
 /* =====================================================================
    tex(): a small LaTeX subset rendered to HTML + CSS.
@@ -1643,13 +1701,27 @@ registerChecks((check) => {
   });
   check('core: tex renderer knows every ProofWiki macro used (\\struct, \\gen, \\order, \\index, \\set, \\eqclass, \\map, \\divides, \\perp)', () =>
     !/tex-err/.test(texParse('\\struct{G, \\circ} \\gen a \\order x \\index G H \\set{e} \\eqclass a m \\map \\phi n a \\divides b a \\perp b \\Z\'_m')));
+  /* The marker strings are built in pieces so that this code does not match them itself. */
+  const slice = (text, begin, end) => { const i = text.indexOf(begin), j = text.indexOf(end); return i < 0 || j < 0 ? '' : text.slice(i, j + end.length); };
+  const js = [...document.scripts].map((s) => s.textContent).find((t) => t.includes('SHARED ' + 'CORE: identical')) || '';
+  const css = [...document.querySelectorAll('style')].map((s) => s.textContent).find((t) => t.includes('BEGIN SHARED ' + 'CSS')) || '';
+  const got = {
+    core: fnv1a(slice(js, '/* ' + '='.repeat(69) + '\n   SHARED ' + 'CORE', '/* ===== END SHARED ' + 'CORE ===== */')),
+    css: fnv1a(slice(css, '/* ===== BEGIN SHARED ' + 'CSS', '/* ===== END SHARED ' + 'CSS ===== */')),
+  };
+  const want = typeof SHARED_HASHES === 'object' ? SHARED_HASHES : {};
+  check(`core: the SHARED CORE and SHARED CSS blocks match the fingerprints stored in this file (${got.core}, ${got.css}). If not, the shared block was edited here only: copy it to the other playground and update SHARED_HASHES in both`,
+    () => got.core === want.core && got.css === want.css);
 });
 /* ===== END SHARED CORE ===== */
+/* fingerprints of the two shared blocks, checked by ?selftest */
+const SHARED_HASHES = { core: '137c6721', css: '446aea47' };
 
 /* =====================================================================
    Groups playground. Each tab is a module registered with registerTab.
    ===================================================================== */
 /* ---------- helpers shared by the tabs ---------- */
+let CURRENT_TAB = null, APPLYING_STATE = false;
 const GROUP_MENU = [
   ['Cyclic: \u2124\u2098', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => 'Z' + m)],
   ['Reduced residues: \u2124\u2032\u2098', [2, 3, 4, 5, 7, 8, 9, 10, 12, 15, 16, 21].map((m) => 'U' + m)],
@@ -1740,7 +1812,8 @@ function latticeSVG(G, opts) {
     let x = width / 2 - lw[li] / 2;
     for (const i of l) { pos[i] = [x + wOf(i) / 2, y]; x += wOf(i) + gap; }
   });
-  const svg = svgEl('svg', { class: 'diag', viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': 'Subgroup diagram' });
+  const svg = svgEl('svg', { class: 'diag', viewBox: `0 0 ${width} ${height}`, width, height, role: opts.onSelect ? 'group' : 'img', 'aria-label': 'Subgroup diagram of ' + G.name });
+  svg.style.minWidth = Math.round(width * 0.75) + 'px';
   for (const [a, b] of C) {
     const on = opts.selected === a || opts.selected === b;
     svgEl('line', { x1: pos[a][0], y1: pos[a][1] - 14, x2: pos[b][0], y2: pos[b][1] + 14, class: 'lat-edge' + (on ? ' on' : '') }, svg);
@@ -1751,7 +1824,7 @@ function latticeSVG(G, opts) {
     svgEl('rect', { x: -wOf(i) / 2, y: -15, width: wOf(i), height: 30 }, g);
     svgEl('text', { y: -1 }, g).textContent = names[i];
     svgEl('text', { y: 11, class: 'sub' }, g).textContent = subTxt(H);
-    if (opts.onSelect) g.addEventListener('click', () => opts.onSelect(i));
+    if (opts.onSelect) activatable(g, `subgroup ${names[i]}, order ${H.order}, ${H.cyclic ? 'cyclic' : 'not cyclic'}`, () => opts.onSelect(i), (opts.fk || 'lat') + ':' + H.key);
   });
   return svg;
 }
@@ -1770,6 +1843,13 @@ const IntegersTab = registerTab((() => {
     ['eu-a', 'eu-b'].forEach((id) => $(id).addEventListener('input', euclid));
     $('eu-rand').addEventListener('click', () => { const g = randInt(1, 12); $('eu-a').value = g * randInt(2, 40); $('eu-b').value = g * randInt(2, 40); euclid(); });
     $('pf-n').addEventListener('input', primes);
+    ['div-a', 'div-b', 'eu-a', 'eu-b', 'pf-n'].forEach((id) => $(id).addEventListener('input', () => stateChanged('integers')));
+    $('eu-rand').addEventListener('click', () => stateChanged('integers'));
+    division(); euclid(); primes();
+  }
+  const state = () => ({ a: $('div-a').value, b: $('div-b').value, x: $('eu-a').value, y: $('eu-b').value, n: $('pf-n').value });
+  function applyState(p) {
+    if (p.a) $('div-a').value = p.a; if (p.b) $('div-b').value = p.b; if (p.x) $('eu-a').value = p.x; if (p.y) $('eu-b').value = p.y; if (p.n) $('pf-n').value = p.n;
     division(); euclid(); primes();
   }
   function division() {
@@ -1795,7 +1875,7 @@ const IntegersTab = registerTab((() => {
       <p class="small">The blue marks are the multiples of $b$. The quotient picks the largest multiple $q b$ that is $\\le a$, and the
       remainder $r = a - q b$ is the yellow gap. ${a < 0 ? 'Note that for negative $a$ the remainder is still non-negative.' : ''}
       ${b < 0 ? 'For negative $b$ the multiples are the same; only the sign of $q$ changes.' : ''}</p>`);
-    out.prepend(svg);
+    out.prepend(el('div', { class: 'diagram-wrap' }, [svg]));
   }
   function euclid() {
     const a = intInput('eu-a', 1, 1e9, 252), b = intInput('eu-b', 1, 1e9, 198);
@@ -1834,7 +1914,7 @@ const IntegersTab = registerTab((() => {
       <p>$\\phi(${n}) = ${phiFormula} = ${phi}$: the numbers $1 \\le k \\le ${n}$ with $k \\perp ${n}$${cop ? ' are' : ''}</p>
       ${cop ? `<div class="chips">${cop.map((k) => `<span class="chip">${k}</span>`).join('')}</div>` : ''}`);
   }
-  return { init, euclid, division, primes };
+  return { init, euclid, division, primes, state, applyState };
 })());
 
 /* =====================================================================
@@ -1888,6 +1968,15 @@ const ZmodTab = registerTab((() => {
           <p>Shaded dots are the units, the $k$ with $k \\perp ${m}$: there are $\\phi(${m}) = ${Grp.phi(m)}$ of them.
           ${Grp.gcd(a, m) === 1 ? `$${a}$ is a unit with inverse $${inverseMod(a, m)}$ (from Bézout).` : `$${a}$ is not a unit: $\\gcd \\set {${a}, ${m}} = ${Grp.gcd(a, m)} > 1$, so nothing times $${a}$ gives $1$.`}</p>`);
     tables(m);
+    stateChanged('zmod');
+  }
+  const state = () => ({ m: $('zm-m').value, op: $('zm-op').value, a: $('zm-a').value, b: $('zm-b').value });
+  function applyState(p) {
+    if (p.m) $('zm-m').value = p.m;
+    if (p.op === 'add' || p.op === 'mul') $('zm-op').value = p.op;
+    fillAB();
+    if (p.a) $('zm-a').value = p.a; if (p.b) $('zm-b').value = p.b;
+    render();
   }
   function inverseMod(a, m) { if (m === 1) return 0; const r = Grp.egcd(a, m); return Grp.mod(r.x, m); }
   function tables(m) {
@@ -1921,7 +2010,7 @@ const ZmodTab = registerTab((() => {
         : `It is <b>not cyclic</b>: the element orders are $${[...Grp.orders(U)].join(', ')}$, and none of them is $${U.n}$.${iso ? ` In fact $\\Z'_{${m}} \\cong ${iso.tex}$.` : ''}`}
       ${pillN('m = 1, 2, 4, p\u1d4f or 2p\u1d4f \u21d4 cyclic')} <span class="pill beyond">beyond Ch. 6</span></p></div>`);
   }
-  return { init, render, inverseMod };
+  return { init, render, inverseMod, state, applyState };
 })());
 
 /* =====================================================================
@@ -1955,6 +2044,11 @@ const IsGroupTab = registerTab((() => {
   }
   function setSize(k) { n = k; labels = LETTERS.slice(0, k); rows = [...Array(k)].map(() => Array(k).fill(-1)); $('ig-preset').value = ''; render(); }
   function load(p) { n = p.labels.length; labels = p.labels; rows = p.rows.map((r) => r.slice()); $('ig-n').value = String(n); render(); }
+  const state = () => ($('ig-preset').value !== '' ? { preset: $('ig-preset').value } : { size: n });
+  function applyState(p) {
+    if (p.preset !== undefined && PRESETS[+p.preset]) { load(PRESETS[+p.preset][1]()); $('ig-preset').value = p.preset; }
+    else if (p.size) { $('ig-n').value = String(Math.max(1, Math.min(6, +p.size || 4))); setSize(parseInt($('ig-n').value, 10)); }
+  }
   function render() {
     const t = el('table', { class: 'cayley', id: 'ig-cayley' });
     t.appendChild(el('tr', {}, [el('th', { class: 'corner', text: '\u2218' })].concat(labels.map((l) => el('th', { text: l })))));
@@ -2014,9 +2108,10 @@ const IsGroupTab = registerTab((() => {
       }
     }
     $('ig-detail').innerHTML = md(detail);
+    stateChanged('isgroup');
     return R;
   }
-  return { init, load, PRESETS, analyse, setSize, get rows() { return rows; } };
+  return { init, load, PRESETS, analyse, setSize, state, applyState, get rows() { return rows; } };
 })());
 
 /* =====================================================================
@@ -2067,8 +2162,14 @@ const SubgroupsTab = registerTab((() => {
     $('sg-explain').innerHTML = md(html);
     const svg = latticeSVG(G, { selected, onSelect: (i) => { chosen = new Set(S[i].elems); render(); } });
     clear($('sg-lattice')).appendChild(svg);
+    stateChanged('subgroups');
   }
-  return { init, setGroup, get chosen() { return chosen; }, set chosen(v) { chosen = v; }, render, get selected() { return selected; } };
+  const state = () => ({ g: G.id, s: [...chosen].sort((a, b) => a - b).join('.') });
+  function applyState(p) {
+    if (p.g && Cat.get(p.g).n <= 24) setGroup(p.g);
+    if (p.s !== undefined) { chosen = new Set(p.s.split('.').filter((x) => x !== '').map(Number).filter((x) => x >= 0 && x < G.n)); render(); }
+  }
+  return { init, setGroup, state, applyState, get chosen() { return chosen; }, set chosen(v) { chosen = v; }, render, get selected() { return selected; } };
 })());
 
 /* =====================================================================
@@ -2156,7 +2257,7 @@ const CyclicTab = registerTab((() => {
     const grid = clear($('cy-gens'));
     for (let j = 0; j < n; j++) {
       const cell = el('div', { class: 'gen-cell' + (Grp.gcd(j, n) === 1 || n === 1 ? ' gen' : '') + (j === k ? ' sel' : ''), html: `${escapeHTML(lab(c, j))}<span class="o">${n / (Grp.gcd(n, j) || n)}</span>` });
-      cell.addEventListener('click', () => { k = j; shown = Infinity; render(); });
+      activatable(cell, `${lab(c, j)}, order ${n / (Grp.gcd(n, j) || n)}${Grp.gcd(j, n) === 1 || n === 1 ? ', a generator' : ''}`, () => { k = j; shown = Infinity; render(); }, 'gen:' + j);
       grid.appendChild(cell);
     }
     const gens = [...Array(n).keys()].filter((j) => Grp.gcd(j, n) === 1 || n === 1);
@@ -2169,15 +2270,26 @@ const CyclicTab = registerTab((() => {
     clear($('cy-lattice')).appendChild(svgL);
     const ds = Grp.divisors(n);
     let sub = `<p>$C_{${n}}$ has $\\tau(${n}) = ${ds.length}$ subgroups, one for each divisor $d$ of $${n}$: the subgroup of order $d$ is $\\gen{g^{${n}/d}}$ for any generator $g$.</p>`;
-    sub += '<table class="data"><tr><th>order d</th><th>subgroup</th><th>elements</th></tr>' + ds.map((dd) => {
+    sub += '<div class="table-scroll"><table class="data"><tr><th>order d</th><th>subgroup</th><th>elements</th></tr>' + ds.map((dd) => {
       const gen = (n / dd) % n;
       const els = Grp.powers(G, gen);
       return `<tr><td>${dd}</td><td>${tex('\\gen{' + T(gen) + '}')}</td><td class="left">${els.length <= 12 ? tex('\\set{' + els.map((x) => G.texLabels[x]).join(', ') + '}') : els.length + ' elements'}</td></tr>`;
-    }).join('') + '</table>';
+    }).join('') + '</table></div>';
     if (selSub >= 0 && S[selSub]) sub = `<p>Selected: order $${S[selSub].order}$, index $${n / S[selSub].order}$, ${setTex(G, S[selSub].elems).length < 300 ? '$' + setTex(G, S[selSub].elems) + '$' : ''}.</p>` + sub;
     $('cy-subinfo').innerHTML = md(sub);
+    stateChanged('cyclic');
+  }
+  const state = () => ({ n, g: k, as: $('cy-clothes').value, left: $('iso-a').value, right: $('iso-b').value });
+  function applyState(p) {
+    if (p.as && ['Z', 'C', 'U', 'D'].includes(p.as)) $('cy-clothes').value = p.as;
+    if (p.left && ISO.some((r) => r[0] === p.left)) $('iso-a').value = p.left;
+    if (p.right && ISO.some((r) => r[0] === p.right)) $('iso-b').value = p.right;
+    iso();
+    const nn = Math.max(1, Math.min(36, parseInt(p.n, 10) || n));
+    setNK(nn, Math.max(0, Math.min(nn - 1, parseInt(p.g, 10) || (nn > 1 ? 1 : 0))));
   }
   function iso() {
+    stateChanged('cyclic');
     const A = isoGroup($('iso-a').value), B = isoGroup($('iso-b').value);
     const box = clear($('iso-tables'));
     if (A.n !== B.n) {
@@ -2239,7 +2351,7 @@ const CyclicTab = registerTab((() => {
       <p>$${a}^{${e}} \\equiv ${used.join(' \\cdot ') || '1'} \\equiv ${res} \\pmod{${m}}$ ${ok ? pillYes('\u2713 checks') : pillNo('\u2717')}, using ${bits.length - 1} squarings instead of ${Math.max(e - 1, 0)} multiplications.
       ${Grp.gcd(a, m) === 1 && m > 1 ? `Euler's theorem gives a shortcut too: $${a}^{\\phi(${m})} = ${a}^{${Grp.phi(m)}} \\equiv 1$, so $${a}^{${e}} \\equiv ${a}^{${e % Grp.phi(m)}}$.` : ''}</p>`);
   }
-  return { init, render, setNK, iso, isoGroup, ISO, zz, squares, cycGroup };
+  return { init, render, setNK, iso, isoGroup, ISO, zz, squares, cycGroup, state, applyState };
 })());
 
 /* =====================================================================
@@ -2298,6 +2410,7 @@ const PermsTab = registerTab((() => {
     $('pm-pi-info').innerHTML = info(pi, '\\pi');
     $('pm-rho-info').innerHTML = info(rho, '\\rho');
     diagram(pi, rho);
+    stateChanged('perms');
     $('pm-prod').innerHTML = md(`<p>$\\pi \\rho = ${cyc(pr)}$ and $\\rho \\pi = ${cyc(rp)}$. ${cyc(pr) === cyc(rp) ? pillYes('they commute') : pillN('they do not commute')}</p>
       <p>Check one letter: $\\map {\\pi \\rho} 1 = \\map \\pi {\\map \\rho 1} = \\map \\pi {${rho[0] + 1}} = ${pi[rho[0]] + 1}$.
       Signs multiply: $\\map \\sgn {\\pi\\rho} = ${Cat.sign(pr)} = (${Cat.sign(pi)})(${Cat.sign(rho)})$, because $\\sgn$ is a homomorphism.</p>`);
@@ -2316,7 +2429,14 @@ const PermsTab = registerTab((() => {
       svgEl('text', { x: x0 + i * dx, y: ys[r], class: 'pd-lab' }, svg).textContent = String(i + 1);
     }
   }
-  return { init, parse, render, order, transpositions };
+  const state = () => ({ n, pi: $('pm-pi').value, rho: $('pm-rho').value });
+  function applyState(p) {
+    if (p.n) { n = Math.max(2, Math.min(9, parseInt(p.n, 10) || n)); $('pm-n').value = String(n); }
+    if (p.pi !== undefined) $('pm-pi').value = p.pi;
+    if (p.rho !== undefined) $('pm-rho').value = p.rho;
+    render();
+  }
+  return { init, parse, render, order, transpositions, state, applyState };
 })());
 
 /* =====================================================================
@@ -2364,6 +2484,14 @@ const CosetsTab = registerTab((() => {
       ${same ? `Every left coset is a right coset, so $H$ is ${pillYes('normal')}${H.order * 2 === G.n ? ' (it has index 2)' : Grp.isAbelian(G) ? ' (G is abelian)' : ''}.` : `${pillN('not normal')}: left and right cosets differ. ${diff}`}</p>`);
     $('cs-list').innerHTML = md(cos.map((c, i) => `<p><span class="chip ${cz(i)}">${side === 'left' ? `$${lbl(G, c.rep)} H$` : `$H ${lbl(G, c.rep)}$`}</span> $= ${setTex(G, c.elems)}$</p>`).join(''));
     lagrange();
+    stateChanged('cosets');
+  }
+  const state = () => ({ g: G.id, h: $('cs-sub').value, side: $('cs-side').value });
+  function applyState(p) {
+    if (p.side === 'left' || p.side === 'right') $('cs-side').value = p.side;
+    const id = p.g && Cat.get(p.g).n <= 24 ? p.g : G.id;
+    const h = parseInt(p.h, 10);
+    setGroup(id, Number.isInteger(h) && h >= 0 && h < Grp.subgroups(Cat.get(id)).length ? h : undefined);
   }
   function lagrange() {
     const ds = Grp.divisors(G.n), sizes = new Set(S.map((H) => H.order)), prof = Grp.orderProfile(G);
@@ -2384,7 +2512,7 @@ const CosetsTab = registerTab((() => {
       <p>So $\\order{${am}} = ${ord}$, which divides $\\order{\\Z'_{${m}}} = \\phi(${m}) = ${ph}$ (Lagrange). Hence $${am}^{${ph}} = (${am}^{${ord}})^{${ph / ord}} \\equiv 1 \\pmod{${m}}$: Euler's theorem ${pillYes('\u2713')}.
       ${Grp.isPrime(m) ? `Since $${m}$ is prime, $\\phi(${m}) = ${m - 1}$ and this is Fermat's Little Theorem: $${am}^{${m - 1}} \\equiv 1 \\pmod{${m}}$.` : ''}</p>`);
   }
-  return { init, setGroup, render };
+  return { init, setGroup, render, state, applyState };
 })());
 
 /* =====================================================================
@@ -2712,7 +2840,7 @@ const Taxo = (() => {
 })();
 
 const RelationsTab = registerTab((() => {
-  let selNode = 'prime', current = null, view = 'tax';
+  let selNode = 'prime', current = null, view = 'tax', lastPick = { group: 'D3' };
   const T = Taxo, N = T.NODES;
   const X = { trivial: 65, prime: 195, composite: 325, infcyc: 455, abncfin: 585, abncinf: 715, nas: 845, nans: 975 };
   const POS = {};
@@ -2748,6 +2876,7 @@ const RelationsTab = registerTab((() => {
   }
   function setView(v) {
     view = v;
+    setTimeout(() => stateChanged('relations'), 0);
     document.querySelectorAll('#rel-views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
     ['tax', 'euler', 'imp', 'infer'].forEach((k) => $('rel-' + k).classList.toggle('hidden', k !== v));
   }
@@ -2760,8 +2889,10 @@ const RelationsTab = registerTab((() => {
     $('key-steps').innerHTML = K.steps.map((s) => `<li>${md(s.q)} <b>${s.a}.</b> ${s.beyond ? '<span class="pill beyond">beyond Ch. 6</span> ' : ''}<span class="small">${md(s.why || '')}</span></li>`).join('') +
       `<li><b>Leaf: ${T.path(K.leaf).slice(1).map((p) => N[p].title).join(' \u2192 ')}</b></li>`;
     selNode = K.leaf;
+    lastPick = { group: id };
     drawTree(); card();
     if (!quiet) setView('tax');
+    stateChanged('relations');
   }
   function family() {
     const kind = $('fam-kind').value, max = { D: 12, S: 5, A: 6, Z: 30, U: 30 }[kind];
@@ -2771,10 +2902,12 @@ const RelationsTab = registerTab((() => {
     const G = Cat.get(kind + n);
     const F = T.factsOf(G), leaf = T.leafOf(F);
     current = { name: G.name, leaf };
+    lastPick = { fam: kind, n };
     selNode = leaf;
     const iso = G.n <= 15 ? Cat.identify(G) : null;
     $('fam-out').innerHTML = `<p><b>${escapeHTML(G.name)}</b> (order ${G.n}${iso && iso.name !== G.name ? ', \u2245 ' + escapeHTML(iso.name) : ''}) sits in <b>${T.path(leaf).slice(1).map((p) => N[p].title).join(' \u2192 ')}</b>.</p>`;
     drawTree(); card();
+    stateChanged('relations');
   }
   function drawTree() {
     const svg = clear($('tax-svg')), simpleOn = $('tax-simple').getAttribute('aria-pressed') === 'true';
@@ -2800,7 +2933,7 @@ const RelationsTab = registerTab((() => {
       svgEl('text', { y: node.leaf ? 4 : 5, class: 't2' }, g).textContent = node.sub;
       if (!node.leaf) svgEl('text', { y: 21, class: 't3' }, g).textContent = '\u25bc ' + node.q;
       if (node.leaf) svgEl('text', { y: 21, class: 't3' }, g).textContent = (node.beyond ? '\u2605 ' : '') + (counts[id] ? counts[id] + ' of order \u2264 15' : 'none of order \u2264 15');
-      g.addEventListener('click', () => { selNode = id; drawTree(); card(); });
+      activatable(g, `${T.path(id).slice(1).map((p) => N[p].title).join(', ') || 'Group'}: ${node.sub}`, () => { selNode = id; drawTree(); card(); }, 'tax:' + id);
     }
     if (current) {
       const [x, y] = POS[current.leaf];
@@ -2830,7 +2963,7 @@ const RelationsTab = registerTab((() => {
       <h4>Examples in the catalogue (${examples.length})</h4>
       <div class="chips">${examples.slice(0, 40).map((Xg) => `<span class="chip clickable" data-pick="${Xg.id}">${escapeHTML(Xg.name)}</span>`).join('') || '<span class="muted">none in the catalogue</span>'}</div>`;
     $('tax-card').querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); selNode = a.dataset.goto; drawTree(); card(); }));
-    $('tax-card').querySelectorAll('[data-pick]').forEach((c) => c.addEventListener('click', () => pickGroup(c.dataset.pick)));
+    $('tax-card').querySelectorAll('[data-pick]').forEach((c) => activatable(c, 'classify ' + c.textContent, () => pickGroup(c.dataset.pick)));
   }
 
   /* ---------- Overlaps (Euler) diagram ---------- */
@@ -2844,7 +2977,7 @@ const RelationsTab = registerTab((() => {
     const svg = clear($('eu-svg'));
     const defs = svgEl('defs', {}, svg), pat = svgEl('pattern', { id: 'eu-hatch', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
     svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 9, stroke: 'var(--c5)', 'stroke-width': 3, opacity: 0.45 }, pat);
-    const region = (tag, attrs, cls, node) => { const r = svgEl(tag, Object.assign({ class: 'eu-region ' + cls }, attrs), svg); r.addEventListener('click', (ev) => { ev.stopPropagation(); euCard({ node }); }); return r; };
+    const region = (tag, attrs, cls, node) => { const r = svgEl(tag, Object.assign({ class: 'eu-region ' + cls }, attrs), svg); activatable(r, 'region: ' + (T.path(node).slice(1).map((p) => N[p].title).join(', ') || 'all groups'), (ev) => { ev.stopPropagation(); euCard({ node }); }, 'eu:' + node); return r; };
     region('rect', { x: 8, y: 8, width: 924, height: 504, rx: 18 }, 'eu-all', 'group');
     region('ellipse', { cx: 330, cy: 265, rx: 310, ry: 235 }, 'eu-ab', 'abelian');
     region('ellipse', { cx: 300, cy: 265, rx: 205, ry: 155 }, 'eu-cyc', 'cyclic');
@@ -2868,7 +3001,7 @@ const RelationsTab = registerTab((() => {
       const g = svgEl('g', { 'data-g': id }, svg);
       svgEl('circle', { cx: slot[0], cy: slot[1], r: 5.5, class: 'eu-dot', 'data-g': id }, g);
       svgEl('text', { x: slot[0] + 8, y: slot[1] + 4, class: 'eu-dlab' }, g).textContent = G.name;
-      g.addEventListener('click', (ev) => { ev.stopPropagation(); euCard({ id }); });
+      activatable(g, 'group ' + G.name, (ev) => { ev.stopPropagation(); euCard({ id }); }, 'eud:' + id);
     }
   }
   function euCard(sel) {
@@ -2915,7 +3048,9 @@ const RelationsTab = registerTab((() => {
       const d = `M${p0[0]},${p0[1]} Q${ctrl[0]},${ctrl[1]} ${p1[0]},${p1[1]}`;
       const path = svgEl('path', { d, class: 'im-edge' + (E.kind === 'beyond' ? ' beyond' : E.kind === 'no' ? ' no' : '') + (selEdge === E.id ? ' sel' : ''), 'data-e': E.id }, svg);
       const hit = svgEl('path', { d, class: 'im-edge-hit', 'data-e': E.id }, svg);
-      [path, hit].forEach((p) => p.addEventListener('click', () => { selEdge = E.id; drawImp(); impCard(E); }));
+      const pickEdge = () => { selEdge = E.id; drawImp(); impCard(E); };
+      path.addEventListener('click', pickEdge);
+      activatable(hit, (E.kind === 'no' ? 'false: ' : '') + E.text.replace(/<[^>]+>/g, '').replace(/\$/g, ''), pickEdge, 'imp:' + E.id);
       if (E.label) {
         const mid = [0.25 * p0[0] + 0.5 * ctrl[0] + 0.25 * p1[0], 0.25 * p0[1] + 0.5 * ctrl[1] + 0.25 * p1[1]];
         svgEl('text', { x: mid[0], y: mid[1] - 4, class: 'im-elab', 'text-anchor': 'middle' }, svg).textContent = E.label;
@@ -2975,7 +3110,7 @@ const RelationsTab = registerTab((() => {
       ['simple and abelian', { abelian: true, simple: true }], ['not abelian, order 10', { order: 'n', n: 10, abelian: false, beyond: true }],
       ['every element self-inverse, order 8', { order: 'n', n: 8, exp2: true }], ['cyclic and infinite', { order: 'inf', cyclic: true }], ['cyclic but not abelian', { cyclic: true, abelian: false }],
     ];
-    for (const [t, inp] of ex) { const c = el('span', { class: 'chip clickable txt', text: t }); c.addEventListener('click', () => setInputs(inp)); $('inf-examples').appendChild(c); }
+    for (const [t, inp] of ex) { const c = el('span', { class: 'chip clickable txt', text: t }); activatable(c, 'example: ' + t, () => setInputs(inp)); $('inf-examples').appendChild(c); }
     setInputs({ order: 'n', n: 15, beyond: true });
   }
   function setInputs(inp) {
@@ -3014,10 +3149,16 @@ const RelationsTab = registerTab((() => {
     $('inf-match').innerHTML = M.length
       ? `<div class="chips">${M.map((G) => `<span class="chip clickable" data-pick="${G.id}" title="${escapeHTML(leafTxt(G))}">${escapeHTML(G.name)}</span>`).join('')}</div><p class="small muted">${M.length} in the catalogue. Click one to see where it sits in the taxonomy.</p>`
       : `<p class="muted">${R.contra ? 'None: the facts contradict each other.' : 'No group in the catalogue fits. It only has groups of order \u2264 15 plus a few others, and larger groups certainly exist.'}</p>`;
-    $('inf-match').querySelectorAll('[data-pick]').forEach((c) => c.addEventListener('click', () => pickGroup(c.dataset.pick)));
+    $('inf-match').querySelectorAll('[data-pick]').forEach((c) => activatable(c, 'classify ' + c.textContent, () => pickGroup(c.dataset.pick)));
     return R;
   }
-  return { init, setView, pickGroup, family, checkEdge, setInputs, inferRender, euCard, impCard, get current() { return current; }, get selNode() { return selNode; } };
+  const routeState = () => Object.assign({ view }, lastPick);
+  function applyState(p) {
+    if (p.fam && ['D', 'S', 'A', 'Z', 'U'].includes(p.fam)) { $('fam-kind').value = p.fam; family(); $('fam-n').value = p.n || '3'; family(); }
+    else if (p.group && (Cat.INFINITE.some((g) => g.id === p.group) || /^(C|Z|U|Uroot|D|S|A|Dic)\d+$|^(K4|Q|C4xC2|C2xC2xC2|C3xC3|C6xC2)$/.test(p.group))) pickGroup(p.group, true);
+    if (p.view && ['tax', 'euler', 'imp', 'infer'].includes(p.view)) setView(p.view);
+  }
+  return { init, setView, pickGroup, family, checkEdge, setInputs, inferRender, euCard, impCard, state: routeState, applyState, get current() { return current; }, get selNode() { return selNode; } };
 })());
 
 /* =====================================================================
@@ -3168,6 +3309,7 @@ const ReferenceTab = registerTab((() => {
       shown++;
     }
     $('ref-count').textContent = `${shown} of ${E.length} entries`;
+    stateChanged('reference');
   }
   function cross() {
     const rows = [
@@ -3196,7 +3338,9 @@ const ReferenceTab = registerTab((() => {
     ];
     $('ref-cross').innerHTML = md(`<table class="data"><tr><th class="left">concept</th><th>ProofWiki (used here)</th><th>Judson</th><th>Mathlib</th></tr>${rows.map((r) => `<tr><td class="left">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>`);
   }
-  return { init, E, render };
+  const state = () => ({ q: $('ref-search').value, topic: $('ref-topic').value });
+  function applyState(p) { if (p.q !== undefined) $('ref-search').value = p.q; if (p.topic !== undefined && TOPICS.includes(p.topic)) $('ref-topic').value = p.topic; render(); }
+  return { init, E, render, state, applyState };
 })());
 
 /* =====================================================================
@@ -3400,6 +3544,51 @@ registerChecks((check) => {
   check('reference: every entry has a title, a statement and a topic; at least 90 entries', () => ReferenceTab.E.length >= 90 && ReferenceTab.E.every((e) => e.title && e.body && e.topic));
 });
 registerDomChecks((check) => {
+  const go = (h) => { setHash(h); applyHash(); };
+  check('links: #cosets?g=D4&h=3&side=right opens that view, and changing it updates the hash', () => {
+    go('#cosets?g=D4&h=3&side=right');
+    const s = CosetsTab.state();
+    $('cs-side').value = 'left'; $('cs-side').dispatchEvent(new Event('change'));
+    const ok = CURRENT_TAB === 'cosets' && s.g === 'D4' && s.h === '3' && s.side === 'right' && /side=left/.test(location.hash) && /g=D4/.test(location.hash);
+    go('#integers');
+    return ok;
+  });
+  check('links: subgroups, cyclic, perms, zmod, relations and reference settings round-trip through the hash', () => {
+    const cases = [
+      ['subgroups', '#subgroups?g=Q&s=0.2', () => SubgroupsTab.state().g === 'Q' && SubgroupsTab.state().s === '0.2'],
+      ['cyclic', '#cyclic?n=10&g=4&as=U', () => CyclicTab.state().n === 10 && CyclicTab.state().g === 4 && $('cy-clothes').value === 'U'],
+      ['perms', '#perms?n=6&pi=(1 2 3 4 5 6)&rho=(1 2)', () => PermsTab.state().n === 6 && $('pm-pi-info').textContent.includes('6')],
+      ['zmod', '#zmod?m=9&op=mul&a=2&b=5', () => ZmodTab.state().m === '9' && $('zm-sum').textContent.includes('1')],
+      ['relations', '#relations?fam=D&n=5&view=tax', () => RelationsTab.current.leaf === 'nans' && RelationsTab.state().fam === 'D'],
+      ['relations', '#relations?group=K4&view=euler', () => RelationsTab.current.leaf === 'abncfin' && !$('rel-euler').classList.contains('hidden')],
+      ['reference', '#reference?q=lagrange', () => document.querySelectorAll('#ref-list .ref-entry').length < ReferenceTab.E.length],
+      ['isgroup', '#isgroup?preset=8', () => !IsGroupTab.analyse().assoc],
+    ];
+    const ok = cases.every(([name, h, test]) => { go(h); return CURRENT_TAB === name && test(); });
+    go('#relations?view=tax'); go('#reference?q='); go('#cyclic?n=12&g=1&as=Z'); go('#isgroup?preset=0'); go('#integers');
+    return ok;
+  });
+  check('links: a malformed link is ignored without breaking the page', () => { go('#cosets?g=nonsense&h=999'); const ok = CURRENT_TAB === 'cosets'; go('#integers'); return ok; });
+  check('keyboard: every role=button element has a label, and there are clickable diagrams to Tab to', () => {
+    go('#relations'); RelationsTab.setView('tax');
+    const all = [...document.querySelectorAll('[role="button"]')];
+    return all.length > 100 && all.every((x) => x.getAttribute('aria-label') && x.getAttribute('tabindex') === '0');
+  });
+  check('keyboard: Enter on a taxonomy node selects it and keeps the focus on it after the redraw', () => {
+    const n = document.querySelector('#tax-svg [data-fk="tax:abelian"]');
+    n.focus(); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const again = document.querySelector('#tax-svg [data-fk="tax:abelian"]');
+    return RelationsTab.selNode === 'abelian' && document.activeElement === again;
+  });
+  check('keyboard: Space on a subgroup in the diagram selects its elements', () => {
+    go('#subgroups?g=D4');
+    const node = document.querySelector('#sg-lattice [role="button"][aria-label*="order 4"]');
+    node.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    const ok = SubgroupsTab.chosen.size === 4 && document.activeElement && document.activeElement.getAttribute('data-fk') === node.getAttribute('data-fk');
+    SubgroupsTab.setGroup('D4');
+    go('#integers');
+    return ok;
+  });
   check('integers: the back-substitution reaches Bezout coefficients that check, for 40 random pairs', () => {
     for (let t = 0; t < 40; t++) {
       $('eu-a').value = randInt(1, 3000); $('eu-b').value = randInt(1, 3000); IntegersTab.euclid();
@@ -3507,23 +3696,44 @@ registerDomChecks((check) => {
    Tabs (hash routing, same convention as the other playgrounds)
    ===================================================================== */
 const TAB_NAMES = ['integers', 'zmod', 'isgroup', 'subgroups', 'cyclic', 'perms', 'cosets', 'relations', 'reference', 'practice'];
+const tabObj = (name) => TABS[TAB_NAMES.indexOf(name)];
+/* The hash holds the active tab and its settings, e.g. #cosets?g=D4&h=3, so a view can be bookmarked or shared. */
+function stateChanged(name) {
+  if (name !== CURRENT_TAB || APPLYING_STATE) return;
+  const t = tabObj(name);
+  writeHash(name, t && t.state ? t.state() : {});
+}
 function activateTab(name, scroll) {
   if (!TAB_NAMES.includes(name)) return;
+  CURRENT_TAB = name;
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
+  stateChanged(name);
   if (scroll && !IN_JSDOM) window.scrollTo(0, 0);
+}
+/* Apply #tab?key=value settings (used on load, and by links between the playgrounds). */
+function applyHash() {
+  const { name, params } = readHash();
+  if (!TAB_NAMES.includes(name)) return false;
+  const t = tabObj(name);
+  if (t.applyState && Object.keys(params).length) {
+    APPLYING_STATE = true;
+    try { t.applyState(params); } catch (e) { /* ignore malformed links */ }
+    APPLYING_STATE = false;
+  }
+  activateTab(name);
+  return true;
 }
 function initTabs() {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest && ev.target.closest('a[href^="#"]');
     if (!a) return;
-    const name = a.getAttribute('href').slice(1);
-    if (TAB_NAMES.includes(name)) { ev.preventDefault(); activateTab(name, true); }
+    const name = a.getAttribute('href').slice(1).split('?')[0];
+    if (TAB_NAMES.includes(name)) { ev.preventDefault(); setHash(a.getAttribute('href')); applyHash(); if (!IN_JSDOM) window.scrollTo(0, 0); }
   });
-  const initial = (location.hash || '').replace('#', '');
-  if (TAB_NAMES.includes(initial)) activateTab(initial);
+  window.addEventListener('hashchange', applyHash);
+  applyHash();
 }
 
 /* =====================================================================
@@ -3562,8 +3772,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-md]').forEach((node) => {
     node.innerHTML = md(node.innerHTML.replace(/\{\{pw:([^|}]+)(?:\|([^}]+))?\}\}/g, (_, a, b) => pwLink(a, b)));
   });
-  initTabs();
   for (const t of TABS) t.init();
+  initTabs();
   if (location.search.includes('selftest')) runSelfTest();
 });
 </script>

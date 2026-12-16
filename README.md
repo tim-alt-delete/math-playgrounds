@@ -27,7 +27,10 @@ Analysis*, and the Lean exercises and lessons in
 - Link to a specific tab with a hash, e.g. `combinatorics-playground.html#burnside`.
 - The Groups and Dihedral playgrounds follow ProofWiki's definitions and notation (for example ℤ′ₘ rather than Judson's
   U(n), and Dₙ = ⟨α, β⟩), noting Judson's and Mathlib's names where they differ. They share one block of code, marked
-  `SHARED CORE` and `SHARED CSS`; keep the two copies identical when editing.
+  `SHARED CORE` and `SHARED CSS`; keep the two copies identical when editing. Each file stores a fingerprint of the two
+  blocks in `SHARED_HASHES`, and `?selftest` fails (printing the new fingerprints) if a block was changed in one file only.
+- The Groups and Dihedral playgrounds also keep their settings in the link, so a view can be bookmarked or shared, e.g.
+  `groups-playground.html#cosets?g=D4&h=3` or `dihedral-playground.html#subgroups?n=12`.
 
 History: these files lived in `web/` of the abstract_algebra repository until they moved here; the commit history
 was carried over.
