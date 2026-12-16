@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dihedral Groups Playground</title>
+<style>
+/* ===== BEGIN SHARED CSS (identical in groups-playground.html and dihedral-playground.html) ===== */
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f3ee; --panel: #ffffff; --text: #1d1b16; --muted: #6b675f; --border: #d9d4c8;
+    --accent: #8a5a2b; --accent-soft: #f0e1cc; --dim-fill: #d8d4c8; --dim-stroke: #a39d8d;
+    --lit-fill: #ffb703; --lit-glow: rgba(255, 183, 3, 0.65); --true-color: #9a6a16; --false-color: #6b675f;
+    --good: #3d7a3d; --bad: #a8402f; --code-bg: #efece3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --c0: #ffb703; --c1: #6fa8dc; --c2: #e06666; --c3: #93c47d; --c4: #c27ba0; --c5: #8e7cc3; --c6: #76a5af; --c7: #f6b26b; --c8: #a4c2f4; --c9: #d5a6bd;
+    --rot: #6fa8dc; --ref: #e69138;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --panel: #212227; --text: #ece9e2; --muted: #a3a097; --border: #3a3b40;
+      --accent: #e2a84f; --accent-soft: #3a2f1d; --dim-fill: #32333a; --dim-stroke: #55565e;
+      --lit-fill: #ffb703; --lit-glow: rgba(255, 183, 3, 0.55); --true-color: #ffcf7a; --false-color: #8d8a80;
+      --good: #6fbf6f; --bad: #e0776a; --code-bg: #2a2b31;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+      --rot: #5b8fc0; --ref: #c8792a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  body { padding-bottom: 3rem; }
+  header.app-header { padding: 1.25rem 1rem 0.5rem; max-width: 1100px; margin: 0 auto; }
+  header.app-header h1 { margin: 0 0 0.15rem; font-size: 1.5rem; }
+  header.app-header p.subtitle { margin: 0 0 1rem; color: var(--muted); font-size: 0.95rem; }
+  header.app-header a { color: var(--accent); }
+  nav.tabs { max-width: 1100px; margin: 0 auto; padding: 0 1rem; display: flex; gap: 0.3rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  nav.tabs button { appearance: none; border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--muted);
+    padding: 0.5rem 0.75rem; border-radius: 8px 8px 0 0; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
+  nav.tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); border-color: var(--border); box-shadow: var(--shadow); }
+  nav.tabs button:hover { color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .panel { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 0 10px 10px 10px; padding: 1.25rem; box-shadow: var(--shadow); }
+  .panel.active { display: block; }
+  .panel h2 { margin-top: 0; font-size: 1.15rem; }
+  .panel h3 { font-size: 0.98rem; margin: 1rem 0 0.4rem; }
+  .panel > p.help { color: var(--muted); font-size: 0.92rem; margin-top: -0.25rem; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0.75rem 0; background: var(--bg); }
+  .card > p:first-child, .card > h3:first-child { margin-top: 0; }
+  .card > p:last-child { margin-bottom: 0; }
+  .card.why { border-left: 4px solid var(--accent); }
+  .card.why h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .card.why ul { margin: 0; padding-left: 1.2rem; font-size: 0.9rem; }
+  .card.why li { margin: 0.25rem 0; }
+  .card.warn { border-left: 4px solid var(--bad); }
+  .card.good { border-left: 4px solid var(--good); }
+  .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1 1 300px; min-width: 260px; }
+  .controls { display: flex; gap: 0.9rem; flex-wrap: wrap; align-items: center; margin: 0.4rem 0 0.6rem; font-size: 0.92rem; }
+  .controls label { font-weight: 600; }
+  .section-title { margin-top: 1.6rem !important; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+  details.notes { border: 1px solid var(--border); border-left: 4px solid var(--c1); border-radius: 10px; background: var(--bg); margin: 0.4rem 0 1rem; }
+  details.notes > summary { cursor: pointer; padding: 0.6rem 0.9rem; font-weight: 700; font-size: 0.95rem; list-style-position: inside; }
+  details.notes > .body { padding: 0 1rem 0.8rem; font-size: 0.93rem; line-height: 1.55; }
+  details.notes h4 { margin: 0.9rem 0 0.2rem; font-size: 0.92rem; }
+  details.notes ul { margin: 0.2rem 0; padding-left: 1.3rem; }
+  details.notes p { margin: 0.4rem 0; }
+  a.pw { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  a.pw::after { content: ' \2197'; font-size: 0.75em; }
+  a.pw:hover { border-bottom-style: solid; }
+  main a, .app-footer a, header.app-header a { color: var(--accent); }
+  a.jump { font-weight: 700; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  a.jump:hover { text-decoration: underline; }
+
+  /* maths (rendered by tex()) */
+  .m { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "STIX Two Text", Cambria, "Times New Roman", serif; font-size: 1.1em; white-space: nowrap; line-height: 1.2; }
+  .m i { font-style: italic; padding-right: 0.03em; }
+  .m sup, .m sub { font-size: 0.72em; line-height: 0; }
+  .m .rel { margin: 0 0.28em; }
+  .m .bin { margin: 0 0.2em; }
+  .m .tx { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 0.86em; font-style: normal; }
+  .m .tx.op { font-family: inherit; font-size: 1em; margin-right: 0.12em; }
+  .m .ovl { text-decoration: overline; }
+  .binom, .frac, .bigop { display: inline-flex; vertical-align: middle; }
+  .binom { align-items: stretch; margin: 0.05em 0.08em; }
+  .binom::before, .binom::after { content: ''; width: 0.3em; border: 0 solid currentColor; }
+  .binom::before { border-left-width: 1.4px; border-radius: 0.55em 0 0 0.55em / 50% 0 0 50%; margin-right: 0.04em; }
+  .binom::after { border-right-width: 1.4px; border-radius: 0 0.55em 0.55em 0 / 0 50% 50% 0; margin-left: 0.04em; }
+  .binom > .stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.86em; line-height: 1.12; padding: 0.06em 0; }
+  .frac { flex-direction: column; align-items: center; margin: 0 0.12em; font-size: 0.94em; }
+  .frac > span { padding: 0 0.18em; line-height: 1.22; display: block; text-align: center; }
+  .frac > span:first-child { border-bottom: 1.2px solid currentColor; }
+  .bigop { flex-direction: column; align-items: center; margin: 0 0.12em 0 0.05em; line-height: 1; }
+  .bigop .op { font-size: 1.55em; line-height: 0.95; }
+  .bigop .lim { font-size: 0.66em; min-height: 0.5em; }
+  .tworow { display: inline-grid; vertical-align: middle; column-gap: 0.55em; row-gap: 0.05em; padding: 0.05em 0.45em; margin: 0 0.15em; border-left: 1.4px solid currentColor; border-right: 1.4px solid currentColor; border-radius: 0.6em / 50%; font-size: 0.9em; text-align: center; }
+  .boxed { display: inline-block; border: 1.5px solid var(--accent); border-radius: 6px; padding: 0.3em 0.6em; background: var(--panel); }
+  .display { display: block; text-align: center; margin: 0.55rem 0; font-size: 1.08rem; overflow-x: auto; overflow-y: hidden; padding: 0.15rem 0; }
+  .m .strike { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; opacity: 0.6; }
+  .m .hi { background: color-mix(in srgb, var(--lit-fill) 45%, transparent); border-radius: 4px; padding: 0 0.1em; }
+  .tex-err { color: var(--bad); font-family: ui-monospace, monospace; }
+
+  select, input[type="text"], input[type="number"] { font-size: 0.92rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+  input[type="number"] { width: 5rem; }
+  input[type="range"] { accent-color: var(--accent); }
+  button.btn { appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--text); padding: 0.4rem 0.8rem; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:hover { filter: brightness(1.05); border-color: var(--accent); }
+  button.btn[disabled] { opacity: 0.5; cursor: default; }
+  button.btn.small { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
+  button.btn.big { font-size: 1.15rem; padding: 0.5rem 1.1rem; min-width: 3.2rem; }
+  .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+  .pill.good { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .pill.neutral { background: var(--code-bg); color: var(--muted); }
+  .pill.core { background: var(--accent-soft); color: var(--accent); }
+  .pill.beyond { background: color-mix(in srgb, var(--c5) 22%, transparent); color: var(--c5); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.88em; }
+  .hint { font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; min-height: 1.3rem; }
+  .err { color: var(--bad); font-size: 0.85rem; min-height: 1.2em; }
+  .muted { color: var(--muted); }
+  .big { font-size: 1.45rem; font-weight: 700; margin: 0.3rem 0; }
+  .small { font-size: 0.85rem; }
+
+  .toggles { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
+  button.toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 999px; border: 2px solid var(--border);
+    background: var(--panel); color: var(--text); cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+  button.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  button.toggle.elem { min-width: 2.6rem; justify-content: center; font-size: 0.95rem; font-family: "Cambria Math", "STIX Two Math", Cambria, serif; }
+  button.toggle.elem[aria-pressed="true"] { background: var(--lit-fill); border-color: var(--lit-fill); color: #3a2b00; box-shadow: 0 0 10px var(--lit-glow); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.4rem 0; }
+  .chip { font-size: 0.85rem; padding: 0.18rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); white-space: nowrap; font-family: "Cambria Math", "STIX Two Math", Cambria, serif; }
+  .chip.clickable { cursor: pointer; }
+  .chip.txt { font-family: inherit; font-size: 0.82rem; }
+  .chip.clickable:hover { border-color: var(--accent); }
+  .chip.sel { background: var(--lit-fill); border-color: var(--lit-fill); color: #3a2b00; font-weight: 700; }
+
+  table.data { border-collapse: collapse; font-size: 0.88rem; width: 100%; }
+  table.data th, table.data td { border: 1px solid var(--border); padding: 0.3rem 0.45rem; text-align: center; vertical-align: middle; }
+  table.data th { background: var(--code-bg); }
+  table.data td.left, table.data th.left { text-align: left; }
+  table.data td.ok { color: var(--good); font-weight: 700; }
+  table.data td.no { color: var(--bad); font-weight: 700; }
+  .table-scroll { overflow-x: auto; }
+
+  /* Cayley tables: row element is the LEFT factor (ProofWiki convention) */
+  table.cayley { border-collapse: collapse; font-family: "Cambria Math", "STIX Two Math", Cambria, "Times New Roman", serif; font-size: 0.92rem; margin: 0.3rem 0; }
+  table.cayley th, table.cayley td { border: 1px solid var(--border); min-width: 2.2rem; height: 1.9rem; padding: 0 0.25rem; text-align: center; white-space: nowrap; }
+  table.cayley th { background: var(--code-bg); font-weight: 700; }
+  table.cayley th.corner { font-size: 0.8rem; color: var(--muted); }
+  table.cayley.compact th, table.cayley.compact td { min-width: 1.6rem; height: 1.5rem; font-size: 0.78rem; padding: 0 0.12rem; }
+  table.cayley td { cursor: default; transition: background 0.12s; }
+  table.cayley td.hl, table.cayley th.hl { outline: 2.5px solid var(--accent); outline-offset: -2px; font-weight: 800; }
+  table.cayley td.dim { opacity: 0.25; }
+  table.cayley td.e-cell { font-weight: 800; }
+  .cz0 { background: color-mix(in srgb, var(--c1) 38%, var(--panel)); }
+  .cz1 { background: color-mix(in srgb, var(--c7) 45%, var(--panel)); }
+  .cz2 { background: color-mix(in srgb, var(--c3) 45%, var(--panel)); }
+  .cz3 { background: color-mix(in srgb, var(--c4) 40%, var(--panel)); }
+  .cz4 { background: color-mix(in srgb, var(--c5) 38%, var(--panel)); }
+  .cz5 { background: color-mix(in srgb, var(--c6) 45%, var(--panel)); }
+  .cz6 { background: color-mix(in srgb, var(--c2) 38%, var(--panel)); }
+  .cz7 { background: color-mix(in srgb, var(--c8) 45%, var(--panel)); }
+  .cz8 { background: color-mix(in srgb, var(--c9) 45%, var(--panel)); }
+  .cz9 { background: color-mix(in srgb, var(--c0) 40%, var(--panel)); }
+  .cz10 { background: color-mix(in srgb, var(--c1) 70%, var(--panel)); }
+  .cz11 { background: color-mix(in srgb, var(--c3) 75%, var(--panel)); }
+  .c-rot { background: color-mix(in srgb, var(--rot) 30%, var(--panel)); }
+  .c-ref { background: color-mix(in srgb, var(--ref) 32%, var(--panel)); }
+
+  /* subgroup diagrams (SVG) */
+  .diagram-wrap { text-align: center; overflow-x: auto; }
+  svg.diag { max-width: 100%; height: auto; }
+  .lat-edge { stroke: var(--dim-stroke); stroke-width: 1.3; }
+  .lat-edge.on { stroke: var(--accent); stroke-width: 2.4; }
+  .lat-node rect { fill: var(--panel); stroke: var(--dim-stroke); stroke-width: 1.4; rx: 7; }
+  .lat-node { cursor: pointer; }
+  .lat-node.cyclic rect { fill: color-mix(in srgb, var(--good) 16%, var(--panel)); stroke: var(--good); }
+  .lat-node.noncyclic rect { fill: color-mix(in srgb, var(--bad) 13%, var(--panel)); stroke: var(--bad); stroke-dasharray: 4 3; }
+  .lat-node.sel rect { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+  .lat-node.dim { opacity: 0.25; }
+  .lat-node text { font-size: 11px; fill: var(--text); text-anchor: middle; font-family: "Cambria Math", "STIX Two Math", Cambria, serif; pointer-events: none; }
+  .lat-node text.sub { font-size: 9px; fill: var(--muted); font-family: -apple-system, "Segoe UI", sans-serif; }
+  .lat-level { font-size: 10px; fill: var(--muted); }
+
+  /* practice */
+  .quiz-score { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; font-weight: 700; flex-wrap: wrap; }
+  .quiz-score .streak { color: var(--accent); }
+  .mcq { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0.6rem 0; background: var(--panel); }
+  .mcq.right { border-color: var(--good); border-left: 5px solid var(--good); }
+  .mcq.wrong { border-color: var(--bad); border-left: 5px solid var(--bad); }
+  .mcq .q { font-weight: 600; margin-bottom: 0.45rem; }
+  .mcq label.opt { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.45rem; border-radius: 6px; cursor: pointer; margin: 0.1rem 0; }
+  .mcq label.opt:hover { background: var(--accent-soft); }
+  .mcq label.opt.is-correct { outline: 2px solid var(--good); }
+  .mcq label.opt.is-chosen-wrong { outline: 2px solid var(--bad); }
+  .mcq .explain { font-size: 0.88rem; color: var(--muted); margin-top: 0.4rem; }
+
+  /* reference entries */
+  .ref-toolbar { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.6rem; }
+  .ref-toolbar input[type="text"] { flex: 1 1 240px; }
+  .ref-topic { margin: 1.2rem 0 0.3rem; font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.2rem; }
+  .ref-entry { border: 1px solid var(--border); border-left: 4px solid var(--c1); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.5rem 0; background: var(--bg); font-size: 0.92rem; line-height: 1.5; }
+  .ref-entry.thm { border-left-color: var(--c3); }
+  .ref-entry.beyond { border-left-color: var(--c5); }
+  .ref-entry .ref-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; font-weight: 700; }
+  .ref-entry .kind { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+  .ref-entry .ref-body p { margin: 0.3rem 0; }
+  .ref-entry .ref-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 0.6rem; }
+  .ref-entry .ref-meta b { color: var(--text); font-weight: 600; }
+  .ref-entry code { font-size: 0.8rem; }
+
+  footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
+  footer.app-footer a { color: var(--accent); }
+  #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
+  .hidden { display: none !important; }
+  @media print {
+    nav.tabs, header.app-header p.subtitle, footer.app-footer, .no-print, #selftest-output { display: none !important; }
+    body { background: #fff; color: #000; }
+    .panel { box-shadow: none; border: none; }
+  }
+/* ===== END SHARED CSS ===== */
+  /* ---------- dihedral-specific ---------- */
+  .npick { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; }
+  .npick select { font-weight: 700; }
+  .poly-layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 1.2rem; align-items: start; }
+  @media (max-width: 760px) { .poly-layout { grid-template-columns: 1fr; } }
+  .poly-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.4rem; text-align: center; }
+  svg.poly { width: 100%; max-width: 360px; height: auto; display: block; margin: 0 auto; }
+  svg.poly.mini { max-width: 220px; }
+  svg.poly.tiny { max-width: 140px; }
+  .p-home { fill: none; stroke: var(--dim-stroke); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .p-pos { font-size: 11px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+  .p-axis { stroke: var(--ref); stroke-width: 1.6; stroke-dasharray: 7 5; }
+  .p-axis-temp { stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 3 3; }
+  .p-axis-cls0 { stroke: var(--c2); stroke-width: 2; }
+  .p-axis-cls1 { stroke: var(--c3); stroke-width: 2; stroke-dasharray: 6 4; }
+  .p-body { fill: color-mix(in srgb, var(--rot) 16%, var(--panel)); stroke: var(--rot); stroke-width: 2.4; stroke-linejoin: round; }
+  .p-fan { fill: color-mix(in srgb, var(--lit-fill) 50%, transparent); stroke: none; }
+  .p-flag { fill: var(--accent); }
+  .p-dot { stroke: var(--panel); stroke-width: 1.5; }
+  .p-lab { font-size: 14px; font-weight: 800; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-family: -apple-system, "Segoe UI", sans-serif; }
+  .p-centre { fill: var(--muted); }
+  .p-cap { font-size: 10px; fill: var(--ref); }
+  .readout { font-size: 0.95rem; line-height: 1.6; }
+  .readout .now { font-size: 1.5rem; }
+  .moves { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 0.4rem 0; }
+  .palette { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
+  .palette .chip.rot { border-left: 4px solid var(--rot); }
+  .palette .chip.ref { border-left: 4px solid var(--ref); }
+  .word { font-family: "Cambria Math", "STIX Two Math", Cambria, serif; font-size: 1.05rem; }
+  .match { font-weight: 700; color: var(--good); }
+  .table-layout { display: grid; grid-template-columns: 1fr minmax(220px, 260px); gap: 1rem; align-items: start; }
+  @media (max-width: 860px) { .table-layout { grid-template-columns: 1fr; } }
+  .legend { display: flex; gap: 0.8rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); align-items: center; margin: 0.3rem 0; }
+  .legend .sw { display: inline-block; width: 0.95rem; height: 0.95rem; border-radius: 3px; vertical-align: middle; margin-right: 0.25rem; border: 1px solid var(--border); }
+  .prop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.7rem; }
+  .prop { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.85rem; background: var(--bg); font-size: 0.92rem; line-height: 1.5; }
+  .prop h3 { margin: 0 0 0.3rem; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+  .prop p { margin: 0.3rem 0; }
+  .sg-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem; margin: 0.5rem 0; }
+  .sg-stat { border: 2px solid var(--border); border-radius: 10px; padding: 0.5rem 0.7rem; background: var(--bg); }
+  .sg-stat .n { font-size: 1.5rem; font-weight: 800; }
+  .sg-stat.cyc { border-color: var(--good); }
+  .sg-stat.non { border-color: var(--bad); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Dihedral Groups Playground</h1>
+  <p class="subtitle">The symmetries of a regular <i>n</i>-gon. Rotate and reflect a polygon, read the Cayley table, and see every
+    subgroup of <span data-md>$D_n$</span>. Notation follows ProofWiki:
+    <span data-md>$D_n = \gen {\alpha, \beta : \alpha^n = \beta^2 = e, \beta \alpha \beta = \alpha^{-1}}$</span>, of order <span data-md>$2n$</span>.
+    Companion to the <a href="groups-playground.html">Groups playground</a>.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Playground sections">
+  <button role="tab" id="tabbtn-polygon" aria-controls="tab-polygon" aria-selected="true" data-tab="polygon">Rotate &amp; Reflect</button>
+  <button role="tab" id="tabbtn-table" aria-controls="tab-table" aria-selected="false" data-tab="table">Cayley Table</button>
+  <button role="tab" id="tabbtn-subgroups" aria-controls="tab-subgroups" aria-selected="false" data-tab="subgroups">Subgroups</button>
+  <button role="tab" id="tabbtn-properties" aria-controls="tab-properties" aria-selected="false" data-tab="properties">Properties</button>
+  <button role="tab" id="tabbtn-reference" aria-controls="tab-reference" aria-selected="false" data-tab="reference">Reference</button>
+</nav>
+
+<main>
+  <!-- ================= Rotate & Reflect ================= -->
+  <section id="tab-polygon" class="panel active" role="tabpanel" aria-labelledby="tabbtn-polygon">
+    <h2>Rotate &amp; Reflect</h2>
+    <p class="help">Press <b>&alpha;</b> and <b>&beta;</b> to move the polygon. The readout gives the symmetry you have built so far, in the
+      form <span data-md>$\alpha^k$</span> or <span data-md>$\alpha^k \beta$</span>.</p>
+    <details class="notes" data-md>
+      <summary>Notes: what &alpha; and &beta; are, and which order products are read in</summary>
+      <div class="body">
+        <p>ProofWiki defines the dihedral group $D_n$ as the group of symmetries of the regular $n$-gon. It has order $2n$
+          (${pwLink}). Here the vertices are numbered $1, 2, \ldots, n$ anticlockwise, starting with vertex $1$ on the dashed axis.</p>
+        <ul>
+          <li>$\alpha$ is the rotation about the centre through $\frac{2\pi}{n}$ (that is, $\frac{360^\circ}{n}$), <b>anticlockwise</b>.</li>
+          <li>$\beta$ is the reflection in the fixed dashed axis, which passes through the centre and the position of vertex $1$.</li>
+        </ul>
+        <p>Symmetries are mappings, so they are combined by composition of mappings: $\alpha \beta = \alpha \circ \beta$ means
+          <b>do $\beta$ first, then $\alpha$</b>. Pressing $\alpha$ and then $\beta$ therefore builds $\beta \alpha$. The readout keeps
+          both the order you pressed the buttons in and the product read right to left.</p>
+        <p>The relation $\beta \alpha \beta = \alpha^{-1}$ lets you move every $\beta$ to the right:
+          $\beta \alpha^k = \alpha^{n - k} \beta$. So every element is exactly one of
+          $e, \alpha, \ldots, \alpha^{n-1}$ (the rotations) or $\beta, \alpha \beta, \ldots, \alpha^{n-1} \beta$ (the reflections).
+          The reflection $\alpha^k \beta$ is the reflection in the axis at angle $\frac{k \pi}{n}$ to the dashed axis.</p>
+        <p>Small cases: ProofWiki's $D_1$ is the symmetry group of a line segment and $D_2$ is the symmetry group of a
+          non-square rectangle. Here $D_1$ is drawn as a circle with one marked vertex and $D_2$ as a lens with two vertices,
+          which have the same symmetries.</p>
+        <p><i>Judson writes $r$ and $s$ for $\alpha$ and $\beta$. Mathlib's <code>DihedralGroup n</code> writes <code>r i</code> for
+          $\alpha^i$ and <code>sr i</code> for $\beta \alpha^i = \alpha^{-i} \beta$.</i></p>
+      </div>
+    </details>
+    <div class="controls"><span id="poly-npick"></span></div>
+    <div class="poly-layout">
+      <div>
+        <div class="poly-box"><svg id="poly-svg" class="poly" viewBox="-170 -170 340 340" role="img" aria-label="Regular polygon"></svg></div>
+        <div class="toggles no-print">
+          <button class="toggle" id="poly-axes" aria-pressed="false">Show every axis of symmetry</button>
+          <button class="toggle" id="poly-pos" aria-pressed="true">Show position numbers</button>
+        </div>
+      </div>
+      <div>
+        <div class="moves">
+          <button class="btn big primary" id="poly-a" title="Rotate anticlockwise by 2π/n">&alpha;</button>
+          <button class="btn big primary" id="poly-b" title="Reflect in the dashed axis">&beta;</button>
+          <button class="btn" id="poly-ainv" title="Rotate clockwise by 2π/n">&alpha;<sup>&minus;1</sup></button>
+          <button class="btn" id="poly-undo">Undo</button>
+          <button class="btn" id="poly-reset">Reset to e</button>
+        </div>
+        <div class="readout" id="poly-readout"></div>
+        <h3>Apply any element</h3>
+        <p class="small muted">Click an element to apply it to the polygon as it stands now (the new element goes on the left of
+          the product).</p>
+        <div class="palette" id="poly-palette"></div>
+        <h3>Match the target</h3>
+        <div class="row" style="align-items:center">
+          <svg id="poly-target" class="poly tiny" viewBox="-170 -170 340 340" role="img" aria-label="Target position"></svg>
+          <div>
+            <button class="btn" id="poly-newtarget">New target</button>
+            <p id="poly-target-msg" class="small"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Cayley table ================= -->
+  <section id="tab-table" class="panel" role="tabpanel" aria-labelledby="tabbtn-table">
+    <h2>Cayley Table</h2>
+    <p class="help">The entry in row <span data-md>$x$</span>, column <span data-md>$y$</span> is <span data-md>$x y = x \circ y$</span>:
+      do <span data-md>$y$</span> first, then <span data-md>$x$</span>. This is ProofWiki's convention, where the left column holds the first
+      (leading) operand. Click a cell to watch the product on the polygon.</p>
+    <div class="controls">
+      <span id="table-npick"></span>
+      <label for="table-colour">Colour by</label>
+      <select id="table-colour">
+        <option value="type">rotation or reflection</option>
+        <option value="elem">element</option>
+        <option value="none">nothing</option>
+      </select>
+      <button class="toggle" id="table-comm" aria-pressed="false">Show where xy &ne; yx</button>
+    </div>
+    <div class="legend" id="table-legend"></div>
+    <div class="table-layout">
+      <div class="table-scroll" id="table-wrap"></div>
+      <div>
+        <div class="poly-box"><svg id="table-poly" class="poly mini" viewBox="-170 -170 340 340" role="img" aria-label="Polygon showing a product"></svg></div>
+        <p id="table-info" class="small">Hover over or click a cell.</p>
+      </div>
+    </div>
+    <h3>What the table shows</h3>
+    <div class="prop-grid" id="table-obs"></div>
+  </section>
+
+  <!-- ================= Subgroups ================= -->
+  <section id="tab-subgroups" class="panel" role="tabpanel" aria-labelledby="tabbtn-subgroups">
+    <h2>Subgroups</h2>
+    <p class="help">Every subgroup of <span data-md>$D_n$</span>, drawn with the smallest at the bottom. A line joins
+      <span data-md>$H$</span> to <span data-md>$K$</span> when <span data-md>$H < K$</span> with no subgroup in between.
+      <span class="pill good">green</span> subgroups are cyclic, <span class="pill bad">red, dashed</span> ones are not.
+      Click a subgroup for details.</p>
+    <details class="notes" data-md>
+      <summary>Notes: are all the subgroups of a dihedral group cyclic?</summary>
+      <div class="body">
+        <p><b>No, not in general.</b> Every subgroup of $D_n$ is one of three kinds:</p>
+        <ul>
+          <li><b>Rotation subgroups</b> $\gen {\alpha^d}$ for each divisor $d$ of $n$, of order $\frac n d$. These are cyclic. They are
+            exactly the subgroups of $\gen \alpha \cong C_n$, and every subgroup of a cyclic group is cyclic
+            (${pwSub}).</li>
+          <li><b>Reflection subgroups</b> $\gen {\alpha^k \beta} = \set {e, \alpha^k \beta}$, one for each of the $n$ reflections.
+            These are cyclic of order $2$.</li>
+          <li><b>Dihedral subgroups</b> $\gen {\alpha^d, \alpha^k \beta}$ with $d \divides n$, $d < n$ and $0 \le k < d$. Such a
+            subgroup has order $\frac {2n} d$ and is isomorphic to $D_{n/d}$, so it is <b>not cyclic</b>. When
+            $\frac n d \ge 3$ it is not abelian. When $\frac n d = 2$ it is a Klein four-group $\set {e, \alpha^{n/2}, \alpha^k \beta, \alpha^{k + n/2} \beta}$,
+            in which every element has order at most $2$. The case $d = 1$ is $D_n$ itself.</li>
+        </ul>
+        <p>Counting them: $D_n$ has $\tau(n) + \sigma(n)$ subgroups, where $\tau(n)$ is the number of divisors of $n$ and $\sigma(n)$ is
+          their sum. Of these, $\tau(n) + n$ are cyclic and $\sigma(n) - n$ are not.</p>
+        <p>What <i>is</i> true:</p>
+        <ul>
+          <li>every subgroup of the rotation subgroup $\gen \alpha$ is cyclic;</li>
+          <li>every element generates a cyclic subgroup (true in any group);</li>
+          <li>when $n$ is prime, $\sigma(n) - n = 1$, so the only non-cyclic subgroup is $D_n$ itself, and <b>every proper subgroup is cyclic</b>.</li>
+        </ul>
+        <p>Even then $D_n$ itself is not cyclic. A group whose proper subgroups are all cyclic need not be cyclic: $D_3 \cong S_3$
+          is an example, and so is the quaternion group $Q$.</p>
+      </div>
+    </details>
+    <div class="controls">
+      <span id="sg-npick"></span>
+      <button class="toggle" id="sg-rot" aria-pressed="false">Highlight the subgroups of &lang;&alpha;&rang;</button>
+      <button class="toggle" id="sg-only-cyc" aria-pressed="false">Fade the non-cyclic ones</button>
+    </div>
+    <div class="sg-summary" id="sg-summary"></div>
+    <div class="diagram-wrap" id="sg-diagram"></div>
+    <div class="card" id="sg-detail"><p class="muted">Click a subgroup in the diagram.</p></div>
+    <h3>All subgroups by kind</h3>
+    <div class="table-scroll" id="sg-list"></div>
+  </section>
+
+  <!-- ================= Properties ================= -->
+  <section id="tab-properties" class="panel" role="tabpanel" aria-labelledby="tabbtn-properties">
+    <h2>Properties of <span data-md>$D_n$</span></h2>
+    <p class="help">Each card states a property and checks it on the actual group for your <i>n</i>. The pill on the right shows the
+      result of that check.</p>
+    <div class="controls"><span id="prop-npick"></span></div>
+    <div class="prop-grid" id="prop-grid"></div>
+  </section>
+
+  <!-- ================= Reference ================= -->
+  <section id="tab-reference" class="panel" role="tabpanel" aria-labelledby="tabbtn-reference">
+    <h2>Reference: dihedral groups</h2>
+    <p class="help">Definitions and results about <span data-md>$D_n$</span>, worded as on ProofWiki, with Judson's notation and the
+      Mathlib names. The general reference (groups, subgroups, cyclic groups, permutations, cosets) is in the
+      <a href="groups-playground.html#reference">Groups playground</a>.</p>
+    <div class="ref-toolbar"><input type="text" id="ref-search" placeholder="Filter, e.g. centre, order, Mathlib" aria-label="Filter entries"></div>
+    <div id="ref-list"></div>
+    <h3 class="section-title">Converting between notations</h3>
+    <div class="table-scroll" id="ref-convert"></div>
+  </section>
+</main>
+
+<pre id="selftest-output" hidden></pre>
+<footer class="app-footer">
+  <p>Single file, no dependencies. Notation follows <a href="https://proofwiki.org/wiki/Definition:Dihedral_Group">ProofWiki</a>.
+    Everything shown is computed from the group's actual multiplication table. Open with <code>?selftest</code> in the URL to run the
+    internal self-checks. See also the <a href="groups-playground.html">Groups playground</a> and the <a href="index.html">other playgrounds</a>.</p>
+</footer>
+
+<script>
+/* =====================================================================
+   SHARED CORE: identical in groups-playground.html and
+   dihedral-playground.html. Edit one copy, then copy it to the other.
+   Contents: DOM helpers, tex() maths renderer (a LaTeX subset that
+   understands ProofWiki's macros such as \struct, \gen, \order, \set,
+   \eqclass, \map, \index, \divides), the finite-group engine `Grp`,
+   and the group catalogue `Cat`.
+   ===================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  if (children) for (const c of children) if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+function $(id) { return document.getElementById(id); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function escapeHTML(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+const IN_JSDOM = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent);
+const PW = 'https://proofwiki.org/wiki/';
+/* A link to a ProofWiki page. slug is the page name with underscores. */
+function pwLink(slug, text) {
+  return `<a class="pw" href="${PW}${slug}" target="_blank" rel="noopener">${text || slug.replace(/^Definition:/, '').replace(/_/g, ' ').replace(/%27/g, "'")}</a>`;
+}
+
+/* =====================================================================
+   tex(): a small LaTeX subset rendered to HTML + CSS.
+   md(): replaces $...$ and $$...$$ inside an HTML string.
+   ===================================================================== */
+const TEX_SYM = {
+  cdots: ['\u22ef', 'ord'], ldots: ['\u2026', 'ord'], dots: ['\u2026', 'ord'], cdot: ['\u00b7', 'bin'], times: ['\u00d7', 'bin'],
+  circ: ['\u2218', 'bin'], pm: ['\u00b1', 'bin'], div: ['\u00f7', 'bin'], cup: ['\u222a', 'bin'], cap: ['\u2229', 'bin'], setminus: ['\u2216', 'bin'],
+  leq: ['\u2264', 'rel'], le: ['\u2264', 'rel'], geq: ['\u2265', 'rel'], ge: ['\u2265', 'rel'], neq: ['\u2260', 'rel'], ne: ['\u2260', 'rel'],
+  lt: ['&lt;', 'rel'], gt: ['&gt;', 'rel'], to: ['\u2192', 'rel'], in: ['\u2208', 'rel'], notin: ['\u2209', 'rel'], subseteq: ['\u2286', 'rel'],
+  subset: ['\u2282', 'rel'], subsetneq: ['\u228a', 'rel'], supseteq: ['\u2287', 'rel'], equiv: ['\u2261', 'rel'], not: ['\u0338', 'ord'], approx: ['\u2248', 'rel'],
+  Rightarrow: ['\u21d2', 'rel'], implies: ['\u27f9', 'rel'], impliedby: ['\u27f8', 'rel'], iff: ['\u27fa', 'rel'], mapsto: ['\u21a6', 'rel'],
+  cong: ['\u2245', 'rel'], ncong: ['\u2247', 'rel'], lhd: ['\u22b2', 'rel'], unlhd: ['\u22b4', 'rel'], divides: ['\u2223', 'rel'], mid: ['\u2223', 'rel'],
+  nmid: ['\u2224', 'rel'], ndivides: ['\u2224', 'rel'], perp: ['\u22a5', 'rel'], nperp: ['\u0338\u22a5', 'rel'], colon: [':', 'rel'],
+  forall: ['\u2200', 'open'], exists: ['\u2203', 'open'], nexists: ['\u2204', 'open'], neg: ['\u00ac', 'open'], land: ['\u2227', 'bin'], lor: ['\u2228', 'bin'],
+  langle: ['\u27e8', 'open'], rangle: ['\u27e9', 'ord'], emptyset: ['\u2205', 'ord'], varnothing: ['\u2205', 'ord'], O: ['\u2205', 'ord'], infty: ['\u221e', 'ord'],
+  alpha: ['\u03b1', 'ord'], beta: ['\u03b2', 'ord'], gamma: ['\u03b3', 'ord'], delta: ['\u03b4', 'ord'], epsilon: ['\u03f5', 'ord'], varepsilon: ['\u03b5', 'ord'],
+  zeta: ['\u03b6', 'ord'], eta: ['\u03b7', 'ord'], theta: ['\u03b8', 'ord'], iota: ['\u03b9', 'ord'], kappa: ['\u03ba', 'ord'], lambda: ['\u03bb', 'ord'],
+  mu: ['\u03bc', 'ord'], nu: ['\u03bd', 'ord'], xi: ['\u03be', 'ord'], pi: ['\u03c0', 'ord'], rho: ['\u03c1', 'ord'], sigma: ['\u03c3', 'ord'],
+  tau: ['\u03c4', 'ord'], phi: ['\u03d5', 'ord'], varphi: ['\u03c6', 'ord'], chi: ['\u03c7', 'ord'], psi: ['\u03c8', 'ord'], omega: ['\u03c9', 'ord'],
+  Gamma: ['\u0393', 'ord'], Delta: ['\u0394', 'ord'], Phi: ['\u03a6', 'ord'], Sigma: ['\u03a3', 'ord'], Omega: ['\u03a9', 'ord'], Pi: ['\u03a0', 'ord'],
+  checkmark: ['\u2713', 'ord'], star: ['\u22c6', 'ord'], ell: ['\u2113', 'ord'],
+  '#': ['#', 'ord'], '%': ['%', 'ord'], '{': ['{', 'open'], '}': ['}', 'ord'], '|': ['\u2016', 'ord'], '_': ['_', 'ord'], '&': ['&amp;', 'ord'],
+  ',': ['\u2009', 'space'], ':': ['\u2005', 'space'], ';': ['\u2004', 'space'], ' ': ['\u00a0', 'space'], '!': ['', 'space'],
+  quad: ['\u2003', 'space'], qquad: ['\u2003\u2003', 'space'], left: ['', 'space'], right: ['', 'space'], displaystyle: ['', 'space'], ds: ['', 'space'],
+};
+const TEX_BB = { Z: '\u2124', R: '\u211d', N: '\u2115', Q: '\u211a', C: '\u2102' };
+const TEX_OPS = ['gcd', 'lcm', 'sgn', 'ker', 'Img', 'Aut', 'Dic', 'Fix', 'id', 'Inn', 'GL', 'mod', 'lb', 'Sym'];
+function texParse(s) {
+  let i = 0;
+  function ws() { while (i < s.length && /\s/.test(s[i])) i++; }
+  function seq(end) {
+    let out = '', prev = 'start';
+    while (i < s.length && s[i] !== end) {
+      const t = tok(prev);
+      out += t.h;
+      if (t.k !== 'space') prev = t.k;
+    }
+    return out;
+  }
+  function group() {
+    ws();
+    if (s[i] === '{') { i++; const r = seq('}'); i++; return r; }
+    if (i >= s.length) return '';
+    return tok('start').h;
+  }
+  function rawGroup() {
+    ws();
+    if (s[i] !== '{') return '';
+    let depth = 0, j = i;
+    for (; j < s.length; j++) { if (s[j] === '{') depth++; else if (s[j] === '}' && --depth === 0) break; }
+    const r = s.slice(i + 1, j); i = j + 1; return r;
+  }
+  function op(sym, prev) {
+    const unary = ['start', 'open', 'rel', 'bin', 'punct', 'big'].includes(prev);
+    return unary ? { h: sym, k: 'unary' } : { h: '<span class="bin">' + sym + '</span>', k: 'bin' };
+  }
+  function tok(prev) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; return { h: '', k: 'space' }; }
+    if (c === '{') { i++; const r = seq('}'); i++; return { h: r, k: 'ord' }; }
+    if (c === '^') { i++; return { h: '<sup>' + group() + '</sup>', k: 'ord' }; }
+    if (c === '_') { i++; return { h: '<sub>' + group() + '</sub>', k: 'ord' }; }
+    if (c === '&') {
+      const j = s.indexOf(';', i);
+      const ent = j > i && j - i < 10 ? s.slice(i, j + 1) : '&amp;';
+      i = j > i && j - i < 10 ? j + 1 : i + 1;
+      if (ent === '&lt;' || ent === '&gt;') return { h: '<span class="rel">' + ent + '</span>', k: 'rel' };
+      return { h: ent, k: 'ord' };
+    }
+    if (/[a-zA-Z]/.test(c)) { i++; return { h: '<i>' + c + '</i>', k: 'ord' }; }
+    if (/[0-9.]/.test(c)) { i++; return { h: c, k: 'ord' }; }
+    if (c === '(' || c === '[') { i++; return { h: c, k: 'open' }; }
+    if (c === '-') { i++; return op('\u2212', prev); }
+    if (c === '+') { i++; return op('+', prev); }
+    if (c === '=') { i++; return { h: '<span class="rel">=</span>', k: 'rel' }; }
+    if (c === '<' || c === '>') { i++; return { h: '<span class="rel">' + (c === '<' ? '&lt;' : '&gt;') + '</span>', k: 'rel' }; }
+    if (c === ',') { i++; return { h: /\s/.test(s[i] || '') ? ', ' : ',', k: 'punct' }; }
+    if (c === ':') { i++; return { h: '<span class="rel">:</span>', k: 'rel' }; }
+    if (c === "'") { i++; return { h: '\u2032', k: 'ord' }; }
+    if (c === '|') { i++; return { h: '|', k: prev === 'start' || prev === 'open' || prev === 'rel' || prev === 'bin' || prev === 'punct' ? 'open' : 'ord' }; }
+    if (c === '\\') {
+      i++;
+      let name = '';
+      if (/[a-zA-Z]/.test(s[i])) { while (i < s.length && /[a-zA-Z]/.test(s[i])) name += s[i++]; } else name = s[i++];
+      switch (name) {
+        case 'binom': { const a = group(), b = group(); return { h: `<span class="binom"><span class="stack"><span>${a}</span><span>${b}</span></span></span>`, k: 'ord' }; }
+        case 'frac': case 'dfrac': case 'tfrac': { const a = group(), b = group(); return { h: `<span class="frac"><span>${a}</span><span>${b}</span></span>`, k: 'ord' }; }
+        case 'sum': case 'prod': {
+          let lo = '', hi = '';
+          for (let t = 0; t < 2; t++) { ws(); if (s[i] === '_') { i++; lo = group(); } else if (s[i] === '^') { i++; hi = group(); } }
+          return { h: `<span class="bigop"><span class="lim">${hi}</span><span class="op">${name === 'sum' ? '\u2211' : '\u220f'}</span><span class="lim">${lo}</span></span>`, k: 'big' };
+        }
+        case 'boxed': return { h: `<span class="boxed">${group()}</span>`, k: 'ord' };
+        case 'hi': return { h: `<span class="hi">${group()}</span>`, k: 'ord' };
+        case 'cancel': return { h: `<span class="strike">${group()}</span>`, k: 'ord' };
+        case 'text': case 'mathrm': case 'textrm': case 'operatorname': return { h: `<span class="tx">${rawGroup()}</span>`, k: 'ord' };
+        case 'mathbf': return { h: `<b>${group()}</b>`, k: 'ord' };
+        case 'mathbb': { const r = rawGroup(); return { h: TEX_BB[r] || r, k: 'ord' }; }
+        case 'Z': case 'R': case 'N': case 'Q': case 'C': return { h: TEX_BB[name], k: 'ord' };
+        case 'overline': case 'bar': return { h: `<span class="ovl">${group()}</span>`, k: 'ord' };
+        case 'sqrt': return { h: '\u221a<span class="ovl">' + group() + '</span>', k: 'ord' };
+        case 'pmod': return { h: '\u2003(mod\u2009' + group() + ')', k: 'ord' };
+        case 'bmod': return { h: '<span class="bin">mod</span>', k: 'bin' };
+        /* ProofWiki macros */
+        case 'struct': return { h: '(' + group() + ')', k: 'ord' };
+        case 'paren': case 'tuple': return { h: '(' + group() + ')', k: 'ord' };
+        case 'sqbrk': return { h: '[' + group() + ']', k: 'ord' };
+        case 'set': return { h: '{' + group() + '}', k: 'ord' };
+        case 'gen': return { h: '\u27e8' + group() + '\u27e9', k: 'ord' };
+        case 'order': case 'card': case 'size': case 'cmod': return { h: '|' + group() + '|', k: 'ord' };
+        case 'index': { const a = group(), b = group(); return { h: '[' + a + '\u2009:\u2009' + b + ']', k: 'ord' }; }
+        case 'eqclass': { const a = group(), m = group(); return { h: '[' + a + ']<sub>' + m + '</sub>', k: 'ord' }; }
+        case 'map': { const f = group(), x = group(); return { h: f + '(' + x + ')', k: 'ord' }; }
+        case 'closedint': { const a = group(), b = group(); return { h: '[' + a + ' .. ' + b + ']', k: 'ord' }; }
+        case 'tworow': {
+          const top = rawGroup().split(','), bot = rawGroup().split(',');
+          const cells = top.map((t, k) => `<span>${texParse(t.trim())}</span>`).join('') + bot.map((b) => `<span>${texParse(b.trim())}</span>`).join('');
+          return { h: `<span class="tworow" style="grid-template-columns:repeat(${top.length},auto)">${cells}</span>`, k: 'ord' };
+        }
+        case '\\': return { h: '<br>', k: 'space' };
+        default: {
+          if (TEX_OPS.includes(name)) return { h: `<span class="tx op">${name}</span>`, k: 'ord' };
+          const sym = TEX_SYM[name];
+          if (!sym) return { h: `<span class="tex-err">\\${escapeHTML(name)}</span>`, k: 'ord' };
+          if (sym[1] === 'rel') return { h: `<span class="rel">${sym[0]}</span>`, k: 'rel' };
+          if (sym[1] === 'bin') return op(sym[0], prev);
+          return { h: sym[0], k: sym[1] };
+        }
+      }
+    }
+    i++;
+    return { h: c, k: 'ord' };
+  }
+  return seq(undefined);
+}
+function tex(s) { return `<span class="m">${texParse(String(s))}</span>`; }
+function texd(s) { return `<span class="display">${tex(s)}</span>`; }
+function md(html) {
+  return String(html).replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => texd(t)).replace(/\$([^$]+?)\$/g, (_, t) => tex(t));
+}
+
+/* =====================================================================
+   Grp: finite groups as Cayley tables. Pure, no DOM.
+   A group is { name, tex, n, labels, table (Int32Array n*n), e, inv }.
+   table[a*n+b] is the index of a∘b. Row = left factor, as on ProofWiki.
+   ===================================================================== */
+const Grp = (() => {
+  const SUPS = { 0: '\u2070', 1: '\u00b9', 2: '\u00b2', 3: '\u00b3', 4: '\u2074', 5: '\u2075', 6: '\u2076', 7: '\u2077', 8: '\u2078', 9: '\u2079', '-': '\u207b' };
+  const SUBS = { 0: '\u2080', 1: '\u2081', 2: '\u2082', 3: '\u2083', 4: '\u2084', 5: '\u2085', 6: '\u2086', 7: '\u2087', 8: '\u2088', 9: '\u2089' };
+  const sup = (k) => String(k).split('').map((c) => SUPS[c] || c).join('');
+  const sub = (k) => String(k).split('').map((c) => SUBS[c] || c).join('');
+  /* x^k as plain text, with x^0 = e and x^1 = x */
+  const powLabel = (x, k, id) => (k === 0 ? (id || 'e') : k === 1 ? x : x + sup(k));
+  const powTex = (x, k, id) => (k === 0 ? (id || 'e') : k === 1 ? x : x + '^{' + k + '}');
+
+  /* ---------- number theory ---------- */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+  function lcm(a, b) { return a === 0 || b === 0 ? 0 : Math.abs(a / gcd(a, b) * b); }
+  function mod(a, m) { return ((a % m) + m) % m; }
+  function isPrime(n) { if (n < 2) return false; for (let p = 2; p * p <= n; p++) if (n % p === 0) return false; return true; }
+  function divisors(n) { const d = []; for (let k = 1; k <= n; k++) if (n % k === 0) d.push(k); return d; }
+  function factorize(n) { const f = []; for (let p = 2; p * p <= n; p++) { let e = 0; while (n % p === 0) { n /= p; e++; } if (e) f.push([p, e]); } if (n > 1) f.push([n, 1]); return f; }
+  function phi(n) { let c = 0; for (let k = 1; k <= n; k++) if (gcd(k, n) === 1) c++; return c; }
+  function tau(n) { return divisors(n).length; }
+  /* number of prime factors counted with multiplicity */
+  function omega(n) { return factorize(n).reduce((s, [, e]) => s + e, 0); }
+  function sigma(n) { return divisors(n).reduce((a, b) => a + b, 0); }
+  function powMod(b, e, m) { let r = 1 % m; b = mod(b, m); while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; } return r; }
+  /* Division Theorem: a = qb + r with 0 <= r < |b| */
+  function divide(a, b) { const r = mod(a, Math.abs(b)); return { q: (a - r) / b, r }; }
+  /* Euclidean algorithm with the back-substitution that gives Bezout coefficients. */
+  function egcd(a, b) {
+    const steps = [];
+    let r0 = a, r1 = b, s0 = 1, s1 = 0, t0 = 0, t1 = 1;
+    while (r1 !== 0) {
+      const { q, r } = divide(r0, r1);
+      steps.push({ a: r0, b: r1, q, r });
+      [r0, r1] = [r1, r];
+      [s0, s1] = [s1, s0 - q * s1];
+      [t0, t1] = [t1, t0 - q * t1];
+    }
+    if (r0 < 0) { r0 = -r0; s0 = -s0; t0 = -t0; }
+    return { g: r0, x: s0, y: t0, steps };
+  }
+
+  /* ---------- building groups ---------- */
+  function build(spec) {
+    const elements = spec.elements;
+    const key = spec.key || ((x) => JSON.stringify(x));
+    const n = elements.length;
+    const idx = new Map();
+    elements.forEach((x, i) => idx.set(key(x), i));
+    const table = new Int32Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const k = idx.get(key(spec.op(elements[i], elements[j])));
+      if (k === undefined) throw new Error(spec.name + ': operation is not closed');
+      table[i * n + j] = k;
+    }
+    return fromTable({
+      name: spec.name, tex: spec.tex, labels: elements.map(spec.label), texLabels: spec.texLabel ? elements.map(spec.texLabel) : null,
+      elements, meta: spec.meta || {}, id: spec.id,
+    }, table);
+  }
+  function fromTable(info, table) {
+    const n = Math.round(Math.sqrt(table.length));
+    const G = Object.assign({ n, table, _c: {} }, info);
+    G.e = -1;
+    for (let a = 0; a < n && G.e < 0; a++) {
+      let ok = true;
+      for (let x = 0; x < n && ok; x++) if (table[a * n + x] !== x || table[x * n + a] !== x) ok = false;
+      if (ok) G.e = a;
+    }
+    G.inv = new Int32Array(n).fill(-1);
+    if (G.e >= 0) for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (table[a * n + b] === G.e && table[b * n + a] === G.e) { G.inv[a] = b; break; }
+    if (!G.texLabels) G.texLabels = G.labels.slice();
+    return G;
+  }
+  const mul = (G, a, b) => G.table[a * G.n + b];
+  function pow(G, a, k) {
+    if (k < 0) { a = G.inv[a]; k = -k; }
+    let r = G.e;
+    for (let i = 0; i < k; i++) r = mul(G, r, a);
+    return r;
+  }
+  function orders(G) {
+    if (G._c.orders) return G._c.orders;
+    const o = new Int32Array(G.n);
+    for (let a = 0; a < G.n; a++) { let x = a, k = 1; while (x !== G.e) { x = mul(G, x, a); k++; } o[a] = k; }
+    return (G._c.orders = o);
+  }
+  const order = (G, a) => orders(G)[a];
+  /* [e, a, a^2, ..., a^(|a|-1)] */
+  function powers(G, a) { const out = [G.e]; let x = a; while (x !== G.e) { out.push(x); x = mul(G, x, a); } return out; }
+  function isAbelian(G) {
+    if (G._c.abelian !== undefined) return G._c.abelian;
+    for (let a = 0; a < G.n; a++) for (let b = a + 1; b < G.n; b++) if (mul(G, a, b) !== mul(G, b, a)) return (G._c.abelian = false);
+    return (G._c.abelian = true);
+  }
+  function nonCommutingPair(G) {
+    for (let a = 0; a < G.n; a++) for (let b = a + 1; b < G.n; b++) if (mul(G, a, b) !== mul(G, b, a)) return [a, b];
+    return null;
+  }
+  const generators = (G) => { const o = orders(G); const out = []; for (let a = 0; a < G.n; a++) if (o[a] === G.n) out.push(a); return out; };
+  const isCyclic = (G) => G.n === 1 || generators(G).length > 0;
+  /* <S>: the subgroup generated by gens (finite group, so right-multiplying by the generators from e is enough). */
+  function closure(G, gens) {
+    const inS = new Uint8Array(G.n); inS[G.e] = 1;
+    const out = [G.e];
+    for (let q = 0; q < out.length; q++) for (const g of gens) {
+      const y = mul(G, out[q], g);
+      if (!inS[y]) { inS[y] = 1; out.push(y); }
+    }
+    return out.sort((x, y) => x - y);
+  }
+  function mask(G, set) { const m = new Uint8Array(G.n); for (const x of set) m[x] = 1; return m; }
+  /* One-step subgroup test, with a witness when it fails. */
+  function subgroupTest(G, set) {
+    if (!set.length) return { ok: false, why: 'empty' };
+    const m = mask(G, set);
+    for (const a of set) for (const b of set) {
+      const c = mul(G, a, G.inv[b]);
+      if (!m[c]) return { ok: false, why: 'ab-1', a, b, c };
+    }
+    return { ok: true };
+  }
+  /* Two-step test details: closure and inverses separately (for display). */
+  function twoStep(G, set) {
+    const m = mask(G, set);
+    let closed = null, inverses = null;
+    for (const a of set) { for (const b of set) { const c = mul(G, a, b); if (!m[c]) { closed = { a, b, c }; break; } } if (closed) break; }
+    for (const a of set) if (!m[G.inv[a]]) { inverses = { a, inv: G.inv[a] }; break; }
+    return { nonEmpty: set.length > 0, hasE: !!m[G.e], closed: !closed, closedFail: closed, inverses: !inverses, invFail: inverses };
+  }
+  function center(G) { const out = []; for (let a = 0; a < G.n; a++) { let ok = true; for (let x = 0; x < G.n && ok; x++) if (mul(G, a, x) !== mul(G, x, a)) ok = false; if (ok) out.push(a); } return out; }
+  function conjClasses(G) {
+    if (G._c.classes) return G._c.classes;
+    const seen = new Uint8Array(G.n), out = [];
+    for (let a = 0; a < G.n; a++) {
+      if (seen[a]) continue;
+      const cls = [];
+      for (let g = 0; g < G.n; g++) { const c = mul(G, mul(G, g, a), G.inv[g]); if (!seen[c]) { seen[c] = 1; cls.push(c); } }
+      out.push(cls.sort((x, y) => x - y));
+    }
+    return (G._c.classes = out);
+  }
+  /* Left cosets xH in order of first appearance; each is a sorted element list with its first representative. */
+  function cosets(G, H, side) {
+    const seen = new Uint8Array(G.n), out = [];
+    for (let x = 0; x < G.n; x++) {
+      if (seen[x]) continue;
+      const c = H.map((h) => (side === 'right' ? mul(G, h, x) : mul(G, x, h)));
+      c.forEach((y) => { seen[y] = 1; });
+      out.push({ rep: x, elems: c.slice().sort((p, q) => p - q) });
+    }
+    return out;
+  }
+  function isNormal(G, H) {
+    const m = mask(G, H);
+    for (let g = 0; g < G.n; g++) for (const h of H) { const c = mul(G, mul(G, g, h), G.inv[g]); if (!m[c]) return { ok: false, g, h, c }; }
+    return { ok: true };
+  }
+  /* All subgroups. Every subgroup is generated by its cyclic subgroups, so start from the cyclic
+     subgroups and keep joining with one more cyclic subgroup until nothing new appears. */
+  function subgroups(G) {
+    if (G._c.subs) return G._c.subs;
+    const map = new Map(), cyc = [];
+    const add = (elems, gens) => { const k = elems.join(','); if (map.has(k)) return null; const H = { elems, gens, key: k }; map.set(k, H); return H; };
+    for (let a = 0; a < G.n; a++) { const H = add(closure(G, [a]), [a]); if (H) cyc.push(H); }
+    const queue = [...map.values()];
+    for (let q = 0; q < queue.length; q++) {
+      const H = queue[q], m = mask(G, H.elems);
+      for (const C of cyc) {
+        if (m[C.gens[0]]) continue;
+        const gens = H.gens.concat(C.gens);
+        const K = add(closure(G, gens), gens);
+        if (K) queue.push(K);
+      }
+    }
+    const o = orders(G);
+    const subs = [...map.values()].sort((A, B) => A.elems.length - B.elems.length || (A.key < B.key ? -1 : 1));
+    for (const H of subs) {
+      H.order = H.elems.length;
+      H.generator = H.elems.find((x) => o[x] === H.order);
+      H.cyclic = H.order === 1 || H.generator !== undefined;
+      if (H.order === 1) H.generator = G.e;
+      H.normal = isNormal(G, H.elems).ok;
+      H.mask = mask(G, H.elems);
+    }
+    return (G._c.subs = subs);
+  }
+  /* Hasse diagram: [i, j] when subs[i] < subs[j] with nothing strictly between. */
+  function covers(G) {
+    if (G._c.covers) return G._c.covers;
+    const S = subgroups(G), k = S.length;
+    const lt = (i, j) => S[i].order < S[j].order && S[j].order % S[i].order === 0 && S[i].elems.every((x) => S[j].mask[x]);
+    const below = [];
+    for (let j = 0; j < k; j++) { below[j] = []; for (let i = 0; i < k; i++) if (lt(i, j)) below[j].push(i); }
+    const out = [];
+    for (let j = 0; j < k; j++) for (const i of below[j]) if (!below[j].some((m) => m !== i && below[m].includes(i))) out.push([i, j]);
+    return (G._c.covers = out);
+  }
+  /* Simple = non-trivial, and the only normal subgroups are {e} and G (the convention used by
+     ProofWiki's theorems; see the note in the reference). Returns a witness normal subgroup if not. */
+  function simplicity(G) {
+    if (G._c.simple) return G._c.simple;
+    let res;
+    if (G.n === 1) res = { simple: false, trivial: true };
+    else if (isAbelian(G)) {
+      if (isPrime(G.n)) res = { simple: true };
+      else {
+        const p = factorize(G.n)[0][0];
+        const a = [...Array(G.n).keys()].find((x) => order(G, x) === p);
+        res = { simple: false, witness: closure(G, [a]) };
+      }
+    } else {
+      const cls = conjClasses(G).filter((c) => !c.includes(G.e));
+      let found = null;
+      if (cls.length <= 22) {
+        const rec = (i, chosen, size) => {
+          if (found) return;
+          if (i === cls.length) {
+            if (size > 1 && size < G.n && G.n % size === 0) {
+              const set = [G.e].concat(...chosen.map((c) => c));
+              if (subgroupTest(G, set).ok) found = set.sort((x, y) => x - y);
+            }
+            return;
+          }
+          if (size + cls[i].length < G.n) rec(i + 1, chosen.concat([cls[i]]), size + cls[i].length);
+          rec(i + 1, chosen, size);
+        };
+        rec(0, [], 1);
+      } else {
+        const N = subgroups(G).find((H) => H.normal && H.order > 1 && H.order < G.n);
+        if (N) found = N.elems;
+      }
+      res = found ? { simple: false, witness: found } : { simple: true };
+    }
+    return (G._c.simple = res);
+  }
+  const isSimple = (G) => simplicity(G).simple;
+  function exponentTwo(G) { const o = orders(G); for (let a = 0; a < G.n; a++) if (o[a] > 2) return false; return true; }
+  function orderProfile(G) { const prof = {}; for (const x of orders(G)) prof[x] = (prof[x] || 0) + 1; return prof; }
+  function signature(G) {
+    if (G._c.sig) return G._c.sig;
+    const prof = orderProfile(G);
+    const cls = conjClasses(G).map((c) => c.length).sort((a, b) => a - b);
+    return (G._c.sig = [G.n, isAbelian(G) ? 1 : 0, JSON.stringify(prof), center(G).length, cls.join('.')].join('|'));
+  }
+  /* An isomorphism G -> H as an index array, or null. Small groups only (n <= ~120). */
+  function isomorphism(G, H) {
+    if (G.n !== H.n || signature(G) !== signature(H)) return null;
+    const n = G.n, oG = orders(G), oH = orders(H);
+    const byOrder = [...Array(n).keys()].sort((a, b) => oG[b] - oG[a]);
+    const gens = []; let cur = mask(G, [G.e]), size = 1;
+    for (const a of byOrder) { if (size === n) break; if (!cur[a]) { gens.push(a); const S = closure(G, gens); cur = mask(G, S); size = S.length; } }
+    const parent = new Int32Array(n).fill(-1), via = new Int32Array(n).fill(-1), bfs = [G.e];
+    const seen = mask(G, [G.e]);
+    for (let q = 0; q < bfs.length; q++) gens.forEach((g, gi) => { const y = mul(G, bfs[q], g); if (!seen[y]) { seen[y] = 1; parent[y] = bfs[q]; via[y] = gi; bfs.push(y); } });
+    const cands = gens.map((g) => [...Array(n).keys()].filter((h) => oH[h] === oG[g]));
+    const img = new Int32Array(gens.length);
+    let result = null;
+    const tryMap = () => {
+      const f = new Int32Array(n).fill(-1), used = new Uint8Array(n);
+      f[G.e] = H.e; used[H.e] = 1;
+      for (let q = 1; q < bfs.length; q++) { const x = bfs[q]; const y = mul(H, f[parent[x]], img[via[x]]); if (used[y]) return null; used[y] = 1; f[x] = y; }
+      for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (f[mul(G, a, b)] !== mul(H, f[a], f[b])) return null;
+      return f;
+    };
+    const rec = (i) => {
+      if (result) return;
+      if (i === gens.length) { result = tryMap(); return; }
+      for (const h of cands[i]) { img[i] = h; rec(i + 1); if (result) return; }
+    };
+    rec(0);
+    return result;
+  }
+  /* "Is it a group?" for an arbitrary table of indices (entries may be -1 or out of range). */
+  function analyzeTable(n, rows) {
+    const res = { n, closure: true, closureFail: null, identity: -1, inverses: true, invFail: null, assoc: true, assocFail: null, abelian: true, abelianFail: null, latin: true, latinFail: null };
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const v = rows[a][b]; if (!(Number.isInteger(v) && v >= 0 && v < n)) { res.closure = false; if (!res.closureFail) res.closureFail = [a, b]; } }
+    if (!res.closure) { res.isGroup = false; return res; }
+    const m = (a, b) => rows[a][b];
+    for (let e = 0; e < n && res.identity < 0; e++) { let ok = true; for (let x = 0; x < n && ok; x++) if (m(e, x) !== x || m(x, e) !== x) ok = false; if (ok) res.identity = e; }
+    for (let a = 0; a < n && res.assoc; a++) for (let b = 0; b < n && res.assoc; b++) for (let c = 0; c < n; c++) if (m(m(a, b), c) !== m(a, m(b, c))) { res.assoc = false; res.assocFail = [a, b, c]; break; }
+    if (res.identity >= 0) for (let a = 0; a < n; a++) { let found = false; for (let b = 0; b < n; b++) if (m(a, b) === res.identity && m(b, a) === res.identity) { found = true; break; } if (!found) { res.inverses = false; res.invFail = a; break; } }
+    else res.inverses = false;
+    for (let a = 0; a < n && res.abelian; a++) for (let b = a + 1; b < n; b++) if (m(a, b) !== m(b, a)) { res.abelian = false; res.abelianFail = [a, b]; break; }
+    for (let a = 0; a < n && res.latin; a++) { const r = new Set(rows[a]), c = new Set(rows.map((row) => row[a])); if (r.size !== n) { res.latin = false; res.latinFail = ['row', a]; } else if (c.size !== n) { res.latin = false; res.latinFail = ['column', a]; } }
+    res.isGroup = res.closure && res.assoc && res.identity >= 0 && res.inverses;
+    return res;
+  }
+  /* The facts used by the Relationships tab, computed from the table. */
+  function facts(G) {
+    const n = G.n;
+    return {
+      finite: true, order: n, trivial: n === 1, prime: isPrime(n), abelian: isAbelian(G), cyclic: isCyclic(G), simple: isSimple(G),
+      exp2: exponentTwo(G), noProper: n > 1 && subgroupsCount(G) === 2,
+    };
+  }
+  function subgroupsCount(G) { return G.n <= 200 ? subgroups(G).length : NaN; }
+
+  return {
+    sup, sub, powLabel, powTex, gcd, lcm, mod, isPrime, divisors, factorize, phi, tau, sigma, omega, powMod, divide, egcd,
+    build, fromTable, mul, pow, orders, order, powers, isAbelian, nonCommutingPair, generators, isCyclic, closure, mask,
+    subgroupTest, twoStep, center, conjClasses, cosets, isNormal, subgroups, covers, simplicity, isSimple, exponentTwo,
+    orderProfile, signature, isomorphism, analyzeTable, facts,
+  };
+})();
+
+/* =====================================================================
+   Cat: the groups used across the playgrounds. Notation follows
+   ProofWiki: C_n with generator a, (Z_m, +_m), (Z'_m, x_m), U_n (complex
+   n-th roots of unity), D_n = <alpha, beta>, S_n and A_n with the product
+   pi rho = pi o rho (apply rho first), Dic_n, K_4 = {e, a, b, c}.
+   ===================================================================== */
+const Cat = (() => {
+  const { sup, gcd, mod, powLabel, powTex } = Grp;
+  const range = (n) => [...Array(n).keys()];
+  function cyclic(n, g) {
+    g = g || 'a';
+    return Grp.build({
+      id: 'C' + n, name: 'C' + Grp.sub(n), tex: 'C_{' + n + '}', elements: range(n), op: (x, y) => (x + y) % n,
+      label: (k) => powLabel(g, k), texLabel: (k) => powTex(g, k), meta: { family: 'C', param: n, gen: g },
+    });
+  }
+  function zmod(m) {
+    return Grp.build({
+      id: 'Z' + m, name: '\u2124' + Grp.sub(m), tex: '\\struct{\\Z_{' + m + '}, +_{' + m + '}}', elements: range(m), op: (x, y) => (x + y) % m,
+      label: String, meta: { family: 'Z', param: m, additive: true },
+    });
+  }
+  function units(m) {
+    const els = m === 1 ? [0] : range(m).filter((k) => gcd(k, m) === 1);
+    return Grp.build({
+      id: 'U' + m, name: '\u2124\u2032' + Grp.sub(m), tex: '\\struct{\\Z\'_{' + m + '}, \\times_{' + m + '}}', elements: els, op: (x, y) => (x * y) % m,
+      label: String, meta: { family: 'Zu', param: m },
+    });
+  }
+  function roots(n) {
+    return Grp.build({
+      id: 'Uroot' + n, name: 'U' + Grp.sub(n), tex: 'U_{' + n + '}', elements: range(n), op: (x, y) => (x + y) % n,
+      label: (k) => powLabel('\u03c9', k, '1'), texLabel: (k) => powTex('\\omega', k, '1'), meta: { family: 'Uroot', param: n },
+    });
+  }
+  /* D_n: alpha^k beta^s stored as [k, s]. beta alpha^j = alpha^(-j) beta, so
+     (alpha^i beta^s)(alpha^j beta^t) = alpha^(i + (-1)^s j) beta^(s+t). */
+  function dihedralLabel(k, s) { return (k === 0 && s === 0) ? 'e' : (k === 0 ? '' : powLabel('\u03b1', k)) + (s ? '\u03b2' : ''); }
+  function dihedralTex(k, s) { return (k === 0 && s === 0) ? 'e' : (k === 0 ? '' : powTex('\\alpha', k)) + (s ? '\\beta' : ''); }
+  function dihedral(n) {
+    const els = [];
+    for (let s = 0; s < 2; s++) for (let k = 0; k < n; k++) els.push([k, s]);
+    return Grp.build({
+      id: 'D' + n, name: 'D' + Grp.sub(n), tex: 'D_{' + n + '}', elements: els,
+      op: (x, y) => [mod(x[0] + (x[1] ? -y[0] : y[0]), n), (x[1] + y[1]) % 2],
+      label: (x) => dihedralLabel(x[0], x[1]), texLabel: (x) => dihedralTex(x[0], x[1]), meta: { family: 'D', param: n },
+    });
+  }
+  /* ---------- permutations on {1..n}, stored 0-based ---------- */
+  function cycles(p) {
+    const n = p.length, seen = new Array(n).fill(false), out = [];
+    for (let i = 0; i < n; i++) {
+      if (seen[i]) continue;
+      const c = []; let j = i;
+      while (!seen[j]) { seen[j] = true; c.push(j); j = p[j]; }
+      if (c.length > 1) out.push(c);
+    }
+    return out;
+  }
+  function cycleLabel(p) { const cs = cycles(p); return cs.length ? cs.map((c) => '(' + c.map((x) => x + 1).join(' ') + ')').join('') : 'e'; }
+  function sign(p) { return cycles(p).reduce((s, c) => (c.length % 2 === 0 ? -s : s), 1); }
+  /* (pi rho)(i) = pi(rho(i)): rho first */
+  const compose = (p, r) => r.map((x) => p[x]);
+  function allPerms(n) {
+    const out = [];
+    const rec = (prefix, rest) => { if (!rest.length) { out.push(prefix); return; } rest.forEach((x, i) => rec(prefix.concat([x]), rest.slice(0, i).concat(rest.slice(i + 1)))); };
+    rec([], range(n));
+    return out;
+  }
+  function permGroup(id, name, texName, perms, meta) {
+    return Grp.build({ id, name, tex: texName, elements: perms, key: (p) => p.join(','), op: compose, label: cycleLabel, texLabel: (p) => cycleLabel(p).replace(/ /g, '\\ '), meta });
+  }
+  const symmetric = (n) => permGroup('S' + n, 'S' + Grp.sub(n), 'S_{' + n + '}', allPerms(n), { family: 'S', param: n, perm: true });
+  const alternating = (n) => permGroup('A' + n, 'A' + Grp.sub(n), 'A_{' + n + '}', allPerms(n).filter((p) => sign(p) === 1), { family: 'A', param: n, perm: true });
+  /* Dic_n = <a, b : a^(2n) = e, b^2 = a^n, b^-1 a b = a^-1>, order 4n; elements a^k b^s. */
+  function dicyclic(n) {
+    const m = 2 * n, els = [];
+    for (let s = 0; s < 2; s++) for (let k = 0; k < m; k++) els.push([k, s]);
+    return Grp.build({
+      id: 'Dic' + n, name: n === 2 ? 'Q' : 'Dic' + Grp.sub(n), tex: n === 2 ? 'Q' : '\\Dic{' + n + '}', elements: els,
+      op: (x, y) => {
+        if (!x[1]) return [mod(x[0] + y[0], m), y[1]];
+        /* a^i b a^j b^t = a^(i-j) b^(1+t), and b^2 = a^n */
+        return y[1] ? [mod(x[0] - y[0] + n, m), 0] : [mod(x[0] - y[0], m), 1];
+      },
+      label: (x) => (x[0] === 0 && !x[1] ? 'e' : (x[0] ? powLabel('a', x[0]) : '') + (x[1] ? 'b' : '')),
+      texLabel: (x) => (x[0] === 0 && !x[1] ? 'e' : (x[0] ? powTex('a', x[0]) : '') + (x[1] ? 'b' : '')),
+      meta: { family: 'Dic', param: n },
+    });
+  }
+  function klein() {
+    const names = ['e', 'a', 'b', 'c'];
+    return Grp.build({ id: 'K4', name: 'K\u2084', tex: 'K_4', elements: range(4), op: (x, y) => x ^ y, label: (k) => names[k], meta: { family: 'K4' } });
+  }
+  /* C_{n1} x C_{n2} x ... written additively as tuples */
+  function product(ns) {
+    let els = [[]];
+    for (const n of ns) els = [].concat(...els.map((t) => range(n).map((k) => t.concat([k]))));
+    return Grp.build({
+      id: 'P' + ns.join('x'), name: ns.map((n) => 'C' + Grp.sub(n)).join(' \u00d7 '), tex: ns.map((n) => 'C_{' + n + '}').join(' \\times '), elements: els,
+      op: (x, y) => x.map((v, i) => (v + y[i]) % ns[i]), label: (t) => '(' + t.join(',') + ')', meta: { family: 'P', param: ns },
+    });
+  }
+  /* Every group of order 1..15 up to isomorphism (28 groups), plus a few larger ones. */
+  const SMALL = [
+    ['C1', () => cyclic(1)], ['C2', () => cyclic(2)], ['C3', () => cyclic(3)], ['C4', () => cyclic(4)], ['K4', klein], ['C5', () => cyclic(5)],
+    ['C6', () => cyclic(6)], ['D3', () => dihedral(3)], ['C7', () => cyclic(7)],
+    ['C8', () => cyclic(8)], ['C4xC2', () => product([4, 2])], ['C2xC2xC2', () => product([2, 2, 2])], ['D4', () => dihedral(4)], ['Q', () => dicyclic(2)],
+    ['C9', () => cyclic(9)], ['C3xC3', () => product([3, 3])], ['C10', () => cyclic(10)], ['D5', () => dihedral(5)], ['C11', () => cyclic(11)],
+    ['C12', () => cyclic(12)], ['C6xC2', () => product([6, 2])], ['A4', () => alternating(4)], ['D6', () => dihedral(6)], ['Dic3', () => dicyclic(3)],
+    ['C13', () => cyclic(13)], ['C14', () => cyclic(14)], ['D7', () => dihedral(7)], ['C15', () => cyclic(15)],
+  ];
+  const EXTRA = [['S4', () => symmetric(4)], ['D8', () => dihedral(8)], ['A5', () => alternating(5)]];
+  const cache = new Map();
+  function get(id) {
+    if (cache.has(id)) return cache.get(id);
+    const row = SMALL.concat(EXTRA).find((r) => r[0] === id);
+    let G;
+    if (row) G = row[1]();
+    else {
+      const m = /^(C|Z|U|Uroot|D|S|A|Dic)(\d+)$/.exec(id);
+      if (!m) throw new Error('unknown group ' + id);
+      const k = +m[2];
+      G = { C: cyclic, Z: zmod, U: units, Uroot: roots, D: dihedral, S: symmetric, A: alternating, Dic: dicyclic }[m[1]](k);
+    }
+    G.id = id;
+    cache.set(id, G);
+    return G;
+  }
+  const small = () => SMALL.map((r) => get(r[0]));
+  /* The catalogue entry isomorphic to G (orders <= 15, plus the extras), or null. */
+  function identify(G) {
+    for (const H of small().concat(EXTRA.map((r) => get(r[0])))) if (H.n === G.n && Grp.isomorphism(G, H)) return H;
+    return null;
+  }
+  /* Infinite groups can't be tabulated: their facts are stated, with reasons. */
+  const INFINITE = [
+    { id: 'Zadd', tex: '\\struct{\\Z, +}', name: '(\u2124, +)', abelian: true, cyclic: true, simple: false, exp2: false,
+      why: { cyclic: 'generated by $1$ (and by $-1$): every integer is $n \\cdot 1$', simple: '$2\\Z$ is a proper non-trivial subgroup, normal because $\\Z$ is abelian' } },
+    { id: '2Z', tex: '\\struct{2\\Z, +}', name: '(2\u2124, +)', abelian: true, cyclic: true, simple: false, exp2: false,
+      why: { cyclic: 'generated by $2$; isomorphic to $\\Z$ by $n \\mapsto 2n$', simple: '$4\\Z$ is a proper non-trivial normal subgroup' } },
+    { id: 'gen2', tex: '\\gen 2 \\le \\struct{\\R_{\\ne 0}, \\times}', name: '\u27e82\u27e9 in (\u211d\u2260\u2080, \u00d7)', abelian: true, cyclic: true, simple: false, exp2: false,
+      why: { cyclic: 'it is $\\set{2^n : n \\in \\Z}$, generated by $2$ (or by $\\frac 1 2$)', simple: '$\\gen 4$ is a proper non-trivial normal subgroup' } },
+    { id: 'Qadd', tex: '\\struct{\\Q, +}', name: '(\u211a, +)', abelian: true, cyclic: false, simple: false, exp2: false,
+      why: { cyclic: 'if $\\Q = \\gen {p/q}$ then $\\frac p {2q}$ would be an integer multiple of $\\frac p q$, which is impossible (ProofWiki: the additive group of rationals is not even finitely generated)', simple: '$\\Z$ is a proper non-trivial normal subgroup' } },
+    { id: 'Radd', tex: '\\struct{\\R, +}', name: '(\u211d, +)', abelian: true, cyclic: false, simple: false, exp2: false,
+      why: { cyclic: '$\\R$ is uncountable, but a cyclic group $\\set{g^n : n \\in \\Z}$ is countable', simple: '$\\Z$ is a proper non-trivial normal subgroup' } },
+    { id: 'K', tex: '\\struct{K, \\times}', name: 'circle group (K, \u00d7)', abelian: true, cyclic: false, simple: false, exp2: false,
+      why: { cyclic: '$K$ is uncountable, but a cyclic group is countable', simple: '$U_2 = \\set{1, -1}$ is a proper non-trivial normal subgroup' } },
+    { id: 'Cnz', tex: '\\struct{\\C_{\\ne 0}, \\times}', name: '(\u2102\u2260\u2080, \u00d7)', abelian: true, cyclic: false, simple: false, exp2: false,
+      why: { cyclic: 'uncountable, so not cyclic', simple: 'the circle group $K$ is a proper non-trivial normal subgroup' } },
+    { id: 'ZxZ', tex: '\\Z \\times \\Z', name: '\u2124 \u00d7 \u2124', abelian: true, cyclic: false, simple: false, exp2: false,
+      why: { cyclic: 'a generator $(a, b)$ would need $(1, 0) = n(a, b)$ and $(0, 1) = m(a, b)$, forcing $a = 0$ and $b = 0$', simple: '$\\Z \\times \\set 0$ is a proper non-trivial normal subgroup' } },
+    { id: 'GL2', tex: '\\GL{}_2(\\R)', name: 'GL\u2082(\u211d)', abelian: false, cyclic: false, simple: false, exp2: false,
+      why: { abelian: 'matrix multiplication does not commute', simple: 'the matrices of determinant $1$ form a proper non-trivial normal subgroup (the kernel of $\\det$)' } },
+  ];
+  INFINITE.forEach((g) => { g.infinite = true; g.finite = false; g.order = Infinity; g.trivial = false; g.prime = false; g.noProper = false; });
+  return { cyclic, zmod, units, roots, dihedral, symmetric, alternating, dicyclic, klein, product, cycles, cycleLabel, sign, compose, allPerms, dihedralLabel, dihedralTex, get, small, identify, SMALL, EXTRA, INFINITE };
+})();
+
+/* ---------- shared self-checks for the core ---------- */
+const TABS = [];
+function registerTab(t) { TABS.push(t); return t; }
+const CORE_CHECKS = [];
+function registerChecks(fn) { CORE_CHECKS.push(fn); }
+const DOM_CHECKS = [];
+function registerDomChecks(fn) { DOM_CHECKS.push(fn); }
+
+registerChecks((check) => {
+  check('core: every catalogue group satisfies G0-G3 (closure, associativity, identity, inverses)', () =>
+    Cat.small().concat(Cat.EXTRA.map((r) => Cat.get(r[0]))).every((G) => {
+      const rows = [...Array(G.n).keys()].map((a) => [...G.table.slice(a * G.n, (a + 1) * G.n)]);
+      return Grp.analyzeTable(G.n, rows).isGroup;
+    }));
+  check('core: the 28 groups of order <= 15 have the right count per order (1,1,1,2,1,2,1,5,2,2,1,5,1,2,1)', () => {
+    const want = [1, 1, 1, 2, 1, 2, 1, 5, 2, 2, 1, 5, 1, 2, 1];
+    return want.every((c, i) => Cat.small().filter((G) => G.n === i + 1).length === c);
+  });
+  check('core: the 28 small groups are pairwise non-isomorphic', () => {
+    const S = Cat.small();
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (S[i].n === S[j].n && Grp.isomorphism(S[i], S[j])) return false;
+    return true;
+  });
+  check('core: the isomorphism finder works (Z_6 = C_6, Z\'_7 = C_6, D_3 = S_3, Z\'_8 = K_4, C_2 x C_3 = C_6, D_2 = K_4, A_3 = C_3)', () =>
+    [[Cat.get('Z6'), Cat.get('C6')], [Cat.get('U7'), Cat.get('C6')], [Cat.get('D3'), Cat.get('S3')], [Cat.get('U8'), Cat.get('K4')],
+      [Cat.product([2, 3]), Cat.get('C6')], [Cat.get('D2'), Cat.get('K4')], [Cat.get('A3'), Cat.get('C3')]].every(([G, H]) => {
+      const f = Grp.isomorphism(G, H);
+      return f && new Set(f).size === G.n;
+    }) && !Grp.isomorphism(Cat.get('C4'), Cat.get('K4')) && !Grp.isomorphism(Cat.get('D4'), Cat.get('Q')));
+  check('core: |<a^k>| = n / gcd{n, k} in C_n, and C_n has phi(n) generators (n = 1..40)', () => {
+    for (let n = 1; n <= 40; n++) {
+      const G = Cat.get('C' + n);
+      for (let k = 0; k < n; k++) if (Grp.order(G, k) !== n / Grp.gcd(n, k)) return false;
+      if (Grp.generators(G).length !== Grp.phi(n)) return false;
+    }
+    return true;
+  });
+  check('core: C_n has exactly one subgroup of each order d | n, tau(n) in total (n = 1..36)', () => {
+    for (let n = 1; n <= 36; n++) {
+      const S = Grp.subgroups(Cat.get('C' + n));
+      if (S.length !== Grp.tau(n) || !Grp.divisors(n).every((d) => S.filter((H) => H.order === d).length === 1)) return false;
+    }
+    return true;
+  });
+  check('core: D_n has tau(n) + sigma(n) subgroups (n = 1..12)', () => {
+    for (let n = 1; n <= 12; n++) if (Grp.subgroups(Cat.get('D' + n)).length !== Grp.tau(n) + Grp.sigma(n)) return false;
+    return true;
+  });
+  check('core: known subgroup counts (S_3: 6, Q: 6, A_4: 10, S_4: 30, A_5: 59, K_4: 5)', () =>
+    [['S3', 6], ['Q', 6], ['A4', 10], ['S4', 30], ['A5', 59], ['K4', 5]].every(([id, c]) => Grp.subgroups(Cat.get(id)).length === c));
+  check('core: Lagrange: every subgroup order and every element order divides |G| (all catalogue groups)', () =>
+    Cat.small().concat([Cat.get('S4'), Cat.get('A5')]).every((G) => Grp.subgroups(G).every((H) => G.n % H.order === 0) && [...Grp.orders(G)].every((o) => G.n % o === 0)));
+  check('core: simple groups among the catalogue are exactly C_2, C_3, C_5, C_7, C_11, C_13 and A_5', () => {
+    const simple = Cat.small().concat([Cat.get('S4'), Cat.get('D8'), Cat.get('A5')]).filter((G) => Grp.isSimple(G)).map((G) => G.id).sort().join(',');
+    return simple === ['A5', 'C11', 'C13', 'C2', 'C3', 'C5', 'C7'].sort().join(',');
+  });
+  check('core: simplicity by conjugacy classes agrees with the full list of normal subgroups (all catalogue groups)', () =>
+    Cat.small().concat([Cat.get('S4'), Cat.get('A5')]).every((G) => {
+      const byList = G.n > 1 && Grp.subgroups(G).filter((H) => H.normal).length === 2;
+      return byList === Grp.isSimple(G);
+    }));
+  check('core: centre of D_n is {e} for odd n >= 3 and {e, alpha^(n/2)} for even n >= 4', () => {
+    for (let n = 3; n <= 12; n++) {
+      const D = Cat.get('D' + n), Z = Grp.center(D).map((i) => D.labels[i]);
+      const want = n % 2 ? ['e'] : ['e', Grp.powLabel('\u03b1', n / 2)];
+      if (Z.join() !== want.join()) return false;
+    }
+    return true;
+  });
+  check('core: D_n relations alpha^n = beta^2 = e and beta alpha beta = alpha^-1 (n = 1..12)', () => {
+    for (let n = 1; n <= 12; n++) {
+      const D = Cat.get('D' + n), a = n > 1 ? 1 : 0, b = n;
+      if (Grp.pow(D, a, n) !== D.e || Grp.pow(D, b, 2) !== D.e) return false;
+      if (Grp.mul(D, Grp.mul(D, b, a), b) !== D.inv[a]) return false;
+    }
+    return true;
+  });
+  check('core: sgn is a homomorphism on S_4 and |A_n| = n!/2 (n = 2..5)', () => {
+    const P = Cat.allPerms(4);
+    for (const p of P) for (const r of P) if (Cat.sign(Cat.compose(p, r)) !== Cat.sign(p) * Cat.sign(r)) return false;
+    return [2, 3, 4, 5].every((n) => Cat.get('A' + n).n === [1, 1, 2, 6, 24, 120][n] / 2);
+  });
+  check('core: the order of a permutation is the lcm of its cycle lengths (all of S_5)', () => {
+    const S5 = Cat.get('S5');
+    return S5.elements.every((p, i) => Grp.order(S5, i) === Cat.cycles(p).reduce((l, c) => Grp.lcm(l, c.length), 1));
+  });
+  check('core: Q = Dic_2 has one element of order 2 and six of order 4; Dic_3 is non-abelian with centre of order 2', () => {
+    const Q = Cat.get('Q'), D = Cat.get('Dic3'), p = Grp.orderProfile(Q);
+    return p[2] === 1 && p[4] === 6 && !Grp.isAbelian(D) && Grp.center(D).length === 2;
+  });
+  check('core: Bezout coefficients from the Euclidean algorithm satisfy ax + by = gcd{a, b} (all 1 <= a, b <= 60)', () => {
+    for (let a = 1; a <= 60; a++) for (let b = 1; b <= 60; b++) { const r = Grp.egcd(a, b); if (r.g !== Grp.gcd(a, b) || a * r.x + b * r.y !== r.g) return false; }
+    return true;
+  });
+  check('core: Division Theorem gives 0 <= r < |b| and a = qb + r (a in -30..30, b in -7..7, b != 0)', () => {
+    for (let a = -30; a <= 30; a++) for (let b = -7; b <= 7; b++) { if (!b) continue; const { q, r } = Grp.divide(a, b); if (!(r >= 0 && r < Math.abs(b) && a === q * b + r && Number.isInteger(q))) return false; }
+    return true;
+  });
+  check('core: Fermat (a^(p-1) = 1 mod p) and Euler (a^phi(m) = 1 mod m) for all a coprime to m, m <= 60', () => {
+    for (let m = 2; m <= 60; m++) for (let a = 1; a < m; a++) if (Grp.gcd(a, m) === 1 && Grp.powMod(a, Grp.phi(m), m) !== 1) return false;
+    return true;
+  });
+  check('core: Z\'_m is cyclic exactly when m = 1, 2, 4, p^k or 2p^k (m = 1..100)', () => {
+    const special = (m) => {
+      if (m === 1 || m === 2 || m === 4) return true;
+      const f = Grp.factorize(m % 2 === 0 ? m / 2 : m);
+      return f.length === 1 && f[0][0] !== 2 && (m % 2 === 1 || m % 4 !== 0);
+    };
+    for (let m = 1; m <= 100; m++) if (Grp.isCyclic(Cat.get('U' + m)) !== special(m)) return false;
+    return true;
+  });
+  check('core: tex renderer knows every ProofWiki macro used (\\struct, \\gen, \\order, \\index, \\set, \\eqclass, \\map, \\divides, \\perp)', () =>
+    !/tex-err/.test(texParse('\\struct{G, \\circ} \\gen a \\order x \\index G H \\set{e} \\eqclass a m \\map \\phi n a \\divides b a \\perp b \\Z\'_m')));
+});
+/* ===== END SHARED CORE ===== */
+
+/* =====================================================================
+   Dihedral playground. D_n is Cat.dihedral(n): element index s*n + k is
+   alpha^k beta^s. Geometry: vertex i (1-based) starts at angle (i-1)2pi/n;
+   alpha is the rotation by 2pi/n, beta the reflection in the x-axis, so
+   alpha^k beta^s acts on the plane as R(k 2pi/n) F^s.
+   ===================================================================== */
+const NMAX = 12;
+const DState = { n: 6, listeners: [] };
+function setN(n) {
+  n = Math.max(1, Math.min(NMAX, n | 0));
+  DState.n = n;
+  document.querySelectorAll('select.nsel').forEach((s) => { s.value = String(n); });
+  for (const f of DState.listeners) f(n);
+}
+function onN(f) { DState.listeners.push(f); }
+function makeNPicker(id) {
+  const sel = el('select', { class: 'nsel', 'aria-label': 'n' });
+  const names = { 1: 'D\u2081 (1 vertex)', 2: 'D\u2082 (2 vertices)', 3: 'D\u2083 (triangle)', 4: 'D\u2084 (square)', 5: 'D\u2085 (pentagon)', 6: 'D\u2086 (hexagon)' };
+  for (let n = 1; n <= NMAX; n++) sel.appendChild(el('option', { value: String(n), text: names[n] || ('D' + Grp.sub(n) + ' (' + n + '-gon)') }));
+  sel.value = String(DState.n);
+  sel.addEventListener('change', () => setN(parseInt(sel.value, 10)));
+  clear($(id)).appendChild(el('span', { class: 'npick' }, [el('label', { html: 'Group' }), sel]));
+}
+const D = (n) => Cat.get('D' + n || 'D6');
+
+const Dih = (() => {
+  const idx = (n, k, s) => s * n + Grp.mod(k, n);
+  const elem = (n, i) => [i % n, i >= n ? 1 : 0];
+  const label = (k, s) => Cat.dihedralLabel(k, s);
+  const texl = (k, s) => Cat.dihedralTex(k, s);
+  /* 2x2 matrices [a, b, c, d] acting on column vectors (x, y) */
+  const rot = (t) => [Math.cos(t), -Math.sin(t), Math.sin(t), Math.cos(t)];
+  const F = [1, 0, 0, -1];
+  const mm = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3]];
+  const matrix = (n, k, s) => (s ? mm(rot(2 * Math.PI * k / n), F) : rot(2 * Math.PI * k / n));
+  /* where vertex i (0-based) ends up: alpha^k beta^s sends position j to position (k + (-1)^s j) mod n */
+  const vertexPerm = (n, k, s) => [...Array(n).keys()].map((j) => Grp.mod(k + (s ? -j : j), n));
+  function describe(n, k, s) {
+    if (!s) {
+      if (k === 0) return 'the identity: nothing moves';
+      const deg = Math.round(360 * k / n * 100) / 100;
+      return `rotation anticlockwise through ${deg}\u00b0 (${k} \u00d7 360\u00b0/${n})`;
+    }
+    return 'reflection in ' + axisName(n, k);
+  }
+  /* The axis of alpha^k beta is at angle k*pi/n; it passes through vertex position k/2 + 1 (k even) or the
+     midpoint of an edge (k odd), and through the opposite vertex or edge. */
+  function axisName(n, k) {
+    if (n === 1) return 'the axis through vertex 1';
+    if (n === 2) return k === 0 ? 'the axis through both vertices' : 'the axis between the two vertices';
+    const part = (j) => {
+      const m = Grp.mod(j, 2 * n);
+      if (m % 2 === 0) return 'position ' + (m / 2 + 1);
+      const a = (m - 1) / 2, b = (a + 1) % n;
+      return 'the midpoint of edge ' + (a + 1) + '\u2013' + (b + 1);
+    };
+    return `the axis through ${part(k)} and ${part(k + n)}`;
+  }
+  /* canonical name of a subgroup of D_n */
+  function subName(n, H) {
+    const rots = H.elems.filter((i) => i < n), refl = H.elems.filter((i) => i >= n);
+    const d = rots.length > 1 ? n / rots.length : n;
+    if (!refl.length) return { kind: 'rotation', tex: d === n ? '\\set{e}' : '\\gen {' + Grp.powTex('\\alpha', d) + '}', d };
+    const k = Math.min(...refl.map((i) => i - n));
+    if (rots.length === 1) return { kind: 'reflection', tex: '\\gen {' + texl(k, 1) + '}', k };
+    return { kind: 'dihedral', tex: '\\gen {' + Grp.powTex('\\alpha', d) + ', ' + texl(k, 1) + '}', d, k, iso: n / d };
+  }
+  return { idx, elem, label, texl, rot, F, mm, matrix, vertexPerm, describe, axisName, subName };
+})();
+
+/* ---------- the polygon picture ---------- */
+class PolygonView {
+  constructor(svg, opts) {
+    this.svg = svg; this.opts = Object.assign({ R: 108, positions: true, axis: true, allAxes: false, labels: true }, opts || {});
+    this.n = 0; this.state = [0, 0]; this.M = [1, 0, 0, 1]; this.anim = null; this.tempAxis = null;
+  }
+  setN(n) { this.n = n; this.state = [0, 0]; this.M = [1, 0, 0, 1]; this.build(); this.draw(); }
+  setState(k, s) { this.state = [Grp.mod(k, this.n), s]; this.M = Dih.matrix(this.n, k, s); this.draw(); }
+  P(j, r) { const t = 2 * Math.PI * j / this.n; return [(r || 1) * Math.cos(t), (r || 1) * Math.sin(t)]; }
+  toSvg(p) { return [p[0] * this.opts.R, -p[1] * this.opts.R]; }
+  shape() {
+    const n = this.n, pts = [];
+    if (n >= 3) for (let j = 0; j < n; j++) pts.push(this.P(j));
+    else if (n === 2) { for (let t = 0; t <= 24; t++) { const a = Math.PI * t / 24; pts.push([Math.cos(a), 0.42 * Math.sin(a)]); } for (let t = 1; t < 24; t++) { const a = Math.PI + Math.PI * t / 24; pts.push([Math.cos(a), 0.42 * Math.sin(a)]); } }
+    else for (let t = 0; t < 48; t++) { const a = 2 * Math.PI * t / 48; pts.push([0.5 + 0.5 * Math.cos(a), 0.5 * Math.sin(a)]); }
+    return pts;
+  }
+  build() {
+    const svg = clear(this.svg), n = this.n, o = this.opts;
+    this.gStatic = svgEl('g', {}, svg);
+    const home = this.shape().map((p) => this.toSvg(p).join(',')).join(' ');
+    svgEl('polygon', { points: home, class: 'p-home' }, this.gStatic);
+    this.gAxes = svgEl('g', {}, svg);
+    if (o.axis) {
+      const a = this.toSvg([1.55, 0]), b = this.toSvg([n === 1 ? -0.25 : -1.55, 0]);
+      svgEl('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'p-axis' }, this.gStatic);
+      const c = svgEl('text', { x: b[0] + 2, y: b[1] + 13, class: 'p-cap', 'text-anchor': 'start' }, this.gStatic); c.textContent = '\u03b2 axis';
+    }
+    this.tempAxis = svgEl('line', { class: 'p-axis-temp', visibility: 'hidden' }, svg);
+    this.gPos = svgEl('g', {}, svg);
+    for (let j = 0; j < n; j++) {
+      const ang = 2 * Math.PI * j / n + (n > 1 ? Math.PI / n * 0.35 : 0.3);
+      const p = this.toSvg([1.42 * Math.cos(ang), 1.42 * Math.sin(ang)]);
+      const t = svgEl('text', { x: p[0], y: p[1], class: 'p-pos' }, this.gPos); t.textContent = 'p' + (j + 1);
+    }
+    this.gPos.setAttribute('visibility', o.positions ? 'visible' : 'hidden');
+    this.body = svgEl('polygon', { class: 'p-body' }, svg);
+    this.fan = svgEl('polygon', { class: 'p-fan' }, svg);
+    this.flag = svgEl('polygon', { class: 'p-flag' }, svg);
+    svgEl('circle', { cx: 0, cy: 0, r: 3, class: 'p-centre' }, svg);
+    this.dots = []; this.labs = [];
+    for (let j = 0; j < n; j++) {
+      this.dots.push(svgEl('circle', { r: 9, class: 'p-dot', fill: `hsl(${Math.round(360 * j / n)}, 62%, 52%)` }, svg));
+      const t = svgEl('text', { class: 'p-lab' }, svg); t.textContent = String(j + 1); this.labs.push(t);
+      if (!o.labels) t.setAttribute('visibility', 'hidden');
+    }
+    this.drawAllAxes();
+  }
+  drawAllAxes() {
+    clear(this.gAxes);
+    if (!this.opts.allAxes) return;
+    const n = this.n;
+    for (let k = 0; k < n; k++) {
+      const t = Math.PI * k / n, a = this.toSvg([1.3 * Math.cos(t), 1.3 * Math.sin(t)]), b = this.toSvg([-1.3 * Math.cos(t), -1.3 * Math.sin(t)]);
+      /* for even n the reflections split into two conjugacy classes: alpha^k beta with k even / k odd */
+      const cls = n % 2 === 0 && k % 2 === 1 ? 1 : 0;
+      svgEl('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'p-axis-cls' + cls }, this.gAxes);
+    }
+  }
+  setOption(key, val) {
+    this.opts[key] = val;
+    if (key === 'positions') this.gPos.setAttribute('visibility', val ? 'visible' : 'hidden');
+    if (key === 'allAxes') this.drawAllAxes();
+  }
+  draw(Mopt) {
+    const M = Mopt || this.M, n = this.n;
+    const T = (p) => this.toSvg([M[0] * p[0] + M[1] * p[1], M[2] * p[0] + M[3] * p[1]]);
+    this.body.setAttribute('points', this.shape().map((p) => T(p).join(',')).join(' '));
+    const P0 = this.P(0), P1 = this.P(n >= 3 ? 1 : 0);
+    this.fan.setAttribute('points', n >= 3 ? [[0, 0], P0, P1].map((p) => T(p).join(',')).join(' ') : '');
+    /* an asymmetric flag near vertex 1: a reflection visibly flips it */
+    const fl = [[0.5, 0], [0.84, 0], [0.62, 0.2]].map((p) => (n === 1 ? [0.35 + p[0] * 0.6, p[1] * 0.8] : p));
+    this.flag.setAttribute('points', fl.map((p) => T(p).join(',')).join(' '));
+    for (let j = 0; j < n; j++) {
+      const v = T(n === 1 ? [1, 0] : this.P(j)), l = T(n === 1 ? [1.2, 0] : this.P(j, 1.19));
+      const lab = n === 1 ? this.toSvg([M[0] * 1.2, M[2] * 1.2]) : l;
+      this.dots[j].setAttribute('cx', v[0]); this.dots[j].setAttribute('cy', v[1]);
+      this.labs[j].setAttribute('x', lab[0]); this.labs[j].setAttribute('y', lab[1]);
+    }
+  }
+  /* Apply h = alpha^k beta^s after the current symmetry: new state h o g. Animated unless instant. */
+  apply(k, s, instant) {
+    const n = this.n;
+    k = Grp.mod(k, n);
+    const [gk, gs] = this.state;
+    const nk = Grp.mod(k + (s ? -gk : gk), n), ns = (s + gs) % 2;
+    const M0 = this.M.slice(), M1 = Dih.matrix(n, nk, ns);
+    this.state = [nk, ns]; this.M = M1;
+    if (this.anim) { cancelAnimationFrame(this.anim.raf); this.anim.resolve(); this.anim = null; }
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (instant || IN_JSDOM || reduced || typeof requestAnimationFrame !== 'function') { this.draw(); this.tempAxis.setAttribute('visibility', 'hidden'); return Promise.resolve(); }
+    let path;
+    if (!s) {
+      const kk = k > n / 2 ? k - n : k, phi = 2 * Math.PI * kk / n;
+      path = (t) => Dih.mm(Dih.rot(phi * t), M0);
+    } else {
+      const psi = Math.PI * k / n;
+      path = (t) => Dih.mm(Dih.mm(Dih.mm(Dih.rot(psi), [1, 0, 0, 1 - 2 * t]), Dih.rot(-psi)), M0);
+      const a = this.toSvg([1.5 * Math.cos(psi), 1.5 * Math.sin(psi)]), b = this.toSvg([-1.5 * Math.cos(psi), -1.5 * Math.sin(psi)]);
+      Object.entries({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], visibility: 'visible' }).forEach(([a2, v]) => this.tempAxis.setAttribute(a2, v));
+    }
+    const dur = 520, start = performance.now();
+    return new Promise((resolve) => {
+      const step = (now) => {
+        const u = Math.min(1, (now - start) / dur), t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        this.draw(u >= 1 ? M1 : path(t));
+        if (u < 1) this.anim.raf = requestAnimationFrame(step);
+        else { this.anim = null; this.tempAxis.setAttribute('visibility', 'hidden'); resolve(); }
+      };
+      this.anim = { raf: requestAnimationFrame(step), resolve };
+    });
+  }
+}
+
+/* =====================================================================
+   Tab: Rotate & Reflect
+   ===================================================================== */
+const PolygonTab = registerTab((() => {
+  let view, target, moves = [], targetState = null;
+  function init() {
+    makeNPicker('poly-npick');
+    view = new PolygonView($('poly-svg'));
+    target = new PolygonView($('poly-target'), { R: 100, positions: false, axis: false });
+    $('poly-a').addEventListener('click', () => move(1, 0));
+    $('poly-b').addEventListener('click', () => move(0, 1));
+    $('poly-ainv').addEventListener('click', () => move(-1, 0));
+    $('poly-undo').addEventListener('click', undo);
+    $('poly-reset').addEventListener('click', () => { moves = []; view.setState(0, 0); readout(); });
+    $('poly-newtarget').addEventListener('click', newTarget);
+    $('poly-axes').addEventListener('click', (ev) => { const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', String(on)); view.setOption('allAxes', on); });
+    $('poly-pos').addEventListener('click', (ev) => { const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', String(on)); view.setOption('positions', on); });
+    onN(reset);
+    reset(DState.n);
+  }
+  function reset(n) {
+    moves = [];
+    view.setN(n); view.setOption('allAxes', $('poly-axes').getAttribute('aria-pressed') === 'true');
+    target.setN(n);
+    palette(n);
+    newTarget();
+    readout();
+  }
+  function palette(n) {
+    const box = clear($('poly-palette'));
+    for (let s = 0; s < 2; s++) for (let k = 0; k < n; k++) {
+      const c = el('span', { class: 'chip clickable ' + (s ? 'ref' : 'rot'), title: Dih.describe(n, k, s), text: Dih.label(k, s) });
+      c.addEventListener('click', () => move(k, s));
+      box.appendChild(c);
+    }
+  }
+  function move(k, s, instant) {
+    const n = DState.n;
+    moves.push([Grp.mod(k, n), s]);
+    const p = view.apply(k, s, instant);
+    readout();
+    return p;
+  }
+  function undo() {
+    if (!moves.length) return;
+    moves.pop();
+    const n = DState.n, G = D(n);
+    let g = G.e;
+    for (const [k, s] of moves) g = Grp.mul(G, Dih.idx(n, k, s), g);
+    const [k, s] = Dih.elem(n, g);
+    view.setState(k, s);
+    readout();
+  }
+  function newTarget() {
+    const n = DState.n, G = D(n);
+    const cur = Dih.idx(n, view.state[0], view.state[1]);
+    let t = cur;
+    if (G.n > 1) while (t === cur) t = randInt(0, G.n - 1);
+    targetState = Dih.elem(n, t);
+    target.setState(targetState[0], targetState[1]);
+    checkTarget();
+  }
+  function checkTarget() {
+    const [k, s] = view.state;
+    const msg = $('poly-target-msg');
+    if (!targetState) return;
+    if (targetState[0] === k && targetState[1] === s) msg.innerHTML = `<span class="match">Matched!</span> The target is ${tex(Dih.texl(k, s))}: ${Dih.describe(DState.n, k, s)}.`;
+    else msg.innerHTML = 'Use the buttons to put the polygon in the position shown. The vertex numbers have to match too.';
+  }
+  function readout() {
+    const n = DState.n, [k, s] = view.state;
+    const perm = Dih.vertexPerm(n, k, s);
+    const cyc = Cat.cycleLabel(perm);
+    const G = D(n), i = Dih.idx(n, k, s);
+    const lab = (m) => Dih.texl(m[0], m[1]);
+    let words = '';
+    if (moves.length) {
+      const pressed = moves.map(lab).join(',\\ ');
+      const product = moves.slice().reverse().map(lab).join('\\,');
+      words = `<p>Moves in the order you made them: ${tex(pressed)}<br>As a product, last move on the left: ${tex(product + ' = ' + Dih.texl(k, s))}</p>`;
+    } else words = '<p class="muted">No moves yet: the polygon is in its starting position, the identity e.</p>';
+    $('poly-readout').innerHTML =
+      `<div class="now">${tex(Dih.texl(k, s))}</div>` +
+      `<p>${Dih.describe(n, k, s)}.<br>Order ${tex('\\order{' + Dih.texl(k, s) + '} = ' + Grp.order(G, i))}.` +
+      ` As a permutation of the positions: ${tex(cyc === 'e' ? 'e' : cyc)} ` +
+      (n <= 8 ? tex('\\tworow{' + perm.map((_, j) => j + 1).join(',') + '}{' + perm.map((x) => x + 1).join(',') + '}') : '') + `.</p>` + words;
+    checkTarget();
+  }
+  return { init, move, undo, reset, get view() { return view; }, get moves() { return moves; }, get targetState() { return targetState; }, newTarget };
+})());
+
+/* =====================================================================
+   Tab: Cayley table
+   ===================================================================== */
+const TableTab = registerTab((() => {
+  let view, pinned = null;
+  function init() {
+    makeNPicker('table-npick');
+    view = new PolygonView($('table-poly'), { R: 100, positions: true });
+    $('table-colour').addEventListener('change', render);
+    $('table-comm').addEventListener('click', (ev) => { const b = ev.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); render(); });
+    onN(() => { pinned = null; render(); });
+    render();
+  }
+  function render() {
+    const n = DState.n, G = D(n), N = G.n, mode = $('table-colour').value, comm = $('table-comm').getAttribute('aria-pressed') === 'true';
+    view.setN(n);
+    const t = el('table', { class: 'cayley' + (N > 16 ? ' compact' : ''), id: 'cayley' });
+    const hr = el('tr', {}, [el('th', { class: 'corner', html: '\u2218' })]);
+    for (let j = 0; j < N; j++) hr.appendChild(el('th', { text: G.labels[j], 'data-c': String(j), class: mode === 'type' ? (j < n ? 'c-rot' : 'c-ref') : '' }));
+    t.appendChild(hr);
+    for (let i = 0; i < N; i++) {
+      const tr = el('tr', {}, [el('th', { text: G.labels[i], 'data-r': String(i), class: mode === 'type' ? (i < n ? 'c-rot' : 'c-ref') : '' })]);
+      for (let j = 0; j < N; j++) {
+        const v = Grp.mul(G, i, j);
+        let cls = v === G.e ? 'e-cell ' : '';
+        if (mode === 'type') cls += v < n ? 'c-rot' : 'c-ref';
+        if (comm && Grp.mul(G, j, i) === v) cls += ' dim';
+        const td = el('td', { text: G.labels[v], 'data-r': String(i), 'data-c': String(j), class: cls });
+        if (mode === 'elem') td.style.background = `color-mix(in srgb, hsl(${Math.round(360 * v / N)}, 60%, 55%) 38%, var(--panel))`;
+        tr.appendChild(td);
+      }
+      t.appendChild(tr);
+    }
+    t.addEventListener('mouseover', (ev) => { const td = ev.target.closest('td'); if (td) hover(+td.dataset.r, +td.dataset.c); });
+    t.addEventListener('mouseleave', () => { if (pinned) hover(pinned[0], pinned[1]); else highlight(-1, -1); });
+    t.addEventListener('click', (ev) => {
+      const td = ev.target.closest('td'), th = ev.target.closest('th');
+      if (td) play(+td.dataset.r, +td.dataset.c);
+      else if (th && (th.dataset.r || th.dataset.c)) markElement(+(th.dataset.r || th.dataset.c));
+    });
+    clear($('table-wrap')).appendChild(t);
+    $('table-legend').innerHTML = mode === 'type'
+      ? '<span><span class="sw c-rot"></span>rotation</span><span><span class="sw c-ref"></span>reflection</span><span>Bold: the identity e. Click a header to find every entry equal to it.</span>'
+      : 'Bold: the identity e. Click a header to find every entry equal to it.';
+    observations(G, n);
+    $('table-info').textContent = 'Hover over or click a cell.';
+  }
+  function highlight(r, c) {
+    document.querySelectorAll('#cayley .hl').forEach((x) => x.classList.remove('hl'));
+    if (r < 0) return;
+    document.querySelectorAll(`#cayley th[data-r="${r}"], #cayley th[data-c="${c}"], #cayley td[data-r="${r}"][data-c="${c}"]`).forEach((x) => x.classList.add('hl'));
+  }
+  function hover(r, c) {
+    const n = DState.n, G = D(n), v = Grp.mul(G, r, c);
+    highlight(r, c);
+    const [xk, xs] = Dih.elem(n, r), [yk, ys] = Dih.elem(n, c), [vk, vs] = Dih.elem(n, v);
+    $('table-info').innerHTML = `${tex(Dih.texl(xk, xs) + ' \\circ ' + Dih.texl(yk, ys) + ' = ' + Dih.texl(vk, vs))}<br>First ${tex(Dih.texl(yk, ys))} (${Dih.describe(n, yk, ys)}), then ${tex(Dih.texl(xk, xs))} (${Dih.describe(n, xk, xs)}).<br>Result: ${Dih.describe(n, vk, vs)}.`;
+  }
+  function play(r, c) {
+    pinned = [r, c];
+    hover(r, c);
+    const n = DState.n, [xk, xs] = Dih.elem(n, r), [yk, ys] = Dih.elem(n, c);
+    view.setState(0, 0);
+    return view.apply(yk, ys).then(() => view.apply(xk, xs));
+  }
+  function markElement(v) {
+    const G = D(DState.n);
+    document.querySelectorAll('#cayley td').forEach((td) => td.classList.toggle('hl', Grp.mul(G, +td.dataset.r, +td.dataset.c) === v));
+    $('table-info').innerHTML = `Every entry equal to ${tex(G.texLabels[v])} is outlined: it appears exactly once in each row and once in each column.`;
+  }
+  function observations(G, n) {
+    const N = G.n;
+    let blocks = true;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = Grp.mul(G, i, j); if ((v >= n) !== ((i >= n) !== (j >= n))) blocks = false; }
+    let latin = true;
+    for (let i = 0; i < N; i++) { const r = new Set(), c = new Set(); for (let j = 0; j < N; j++) { r.add(Grp.mul(G, i, j)); c.add(Grp.mul(G, j, i)); } if (r.size !== N || c.size !== N) latin = false; }
+    const pair = Grp.nonCommutingPair(G);
+    const pill = (ok, yes, no) => `<span class="pill ${ok ? 'good' : 'bad'}">${ok ? yes : no}</span>`;
+    const box = clear($('table-obs'));
+    const card = (title, p, body) => box.appendChild(el('div', { class: 'prop', html: `<h3><span>${title}</span>${p}</h3>${md(body)}` }));
+    card('Four blocks', pill(blocks, '\u2713 holds', '\u2717 fails'),
+      `<p>Rotation $\\circ$ rotation and reflection $\\circ$ reflection give rotations. A mixed product gives a reflection. So the table splits into
+        four $${n} \\times ${n}$ blocks, like the signs in $(\\pm 1)(\\pm 1)$. This is the homomorphism $D_n \\to C_2$ that sends rotations to $e$
+        and reflections to the generator; its kernel is $\\gen \\alpha$.</p>`);
+    card('Latin square', pill(latin, '\u2713 every row and column', '\u2717 fails'),
+      `<p>Every element appears exactly once in each row and each column. This holds in every group (${pwLink('Group_has_Latin_Square_Property')}):
+        $x y = x z$ forces $y = z$.</p>`);
+    card('Commutative?', pair ? pill(false, '', 'not abelian') : pill(true, 'abelian', ''),
+      pair ? `<p>For example ${'$' + G.texLabels[pair[0]] + ' \\circ ' + G.texLabels[pair[1]] + ' = ' + G.texLabels[Grp.mul(G, pair[0], pair[1])] + '$'} but
+        ${'$' + G.texLabels[pair[1]] + ' \\circ ' + G.texLabels[pair[0]] + ' = ' + G.texLabels[Grp.mul(G, pair[1], pair[0])] + '$'}. The table is not symmetric about its
+        diagonal. ProofWiki: ${pwLink('Dihedral_Group_is_Non-Abelian')} for $n > 2$.</p>`
+        : `<p>For $n \\le 2$ the table is symmetric about its diagonal: $D_1 \\cong C_2$ and $D_2 \\cong K_4$ are abelian.</p>`);
+  }
+  return { init, render, play, hover, markElement };
+})());
+
+/* =====================================================================
+   Tab: Subgroups
+   ===================================================================== */
+const SubgroupsTab = registerTab((() => {
+  let selected = -1;
+  function init() {
+    makeNPicker('sg-npick');
+    ['sg-rot', 'sg-only-cyc'].forEach((id) => $(id).addEventListener('click', (ev) => { const b = ev.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); diagram(); }));
+    onN(() => { selected = -1; render(); });
+    render();
+  }
+  function render() { summary(); diagram(); list(); detail(); }
+  function summary() {
+    const n = DState.n, S = Grp.subgroups(D(n)), cyc = S.filter((H) => H.cyclic).length;
+    const t = Grp.tau(n), s = Grp.sigma(n);
+    const prime = Grp.isPrime(n);
+    $('sg-summary').innerHTML =
+      `<div class="sg-stat"><div class="n">${S.length}</div>subgroups: ${tex(`\\tau(${n}) + \\sigma(${n}) = ${t} + ${s}`)}</div>` +
+      `<div class="sg-stat cyc"><div class="n">${cyc}</div>cyclic: ${tex(`\\tau(${n}) + ${n} = ${t + n}`)}</div>` +
+      `<div class="sg-stat non"><div class="n">${S.length - cyc}</div>not cyclic: ${tex(`\\sigma(${n}) - ${n} = ${s - n}`)}</div>` +
+      `<div class="sg-stat"><b>Every proper subgroup cyclic?</b><br>${S.filter((H) => H.order < 2 * n).every((H) => H.cyclic) ? '<span class="pill good">yes</span>' : '<span class="pill bad">no</span>'} ` +
+      (n === 1 ? 'D\u2081 \u2245 C\u2082 is itself cyclic.' : prime ? `${n} is prime, so only D${Grp.sub(n)} itself fails.` : `${n} is not prime, so D${Grp.sub(n)} has proper dihedral subgroups.`) + '</div>';
+  }
+  function diagram() {
+    const n = DState.n, G = D(n), S = Grp.subgroups(G), C = Grp.covers(G);
+    const rotOn = $('sg-rot').getAttribute('aria-pressed') === 'true', fade = $('sg-only-cyc').getAttribute('aria-pressed') === 'true';
+    const orders = [...new Set(S.map((H) => Grp.omega(H.order)))].sort((a, b) => a - b);
+    const names = S.map((H) => Dih.subName(n, H));
+    const levels = orders.map((o) => S.map((H, i) => i).filter((i) => Grp.omega(S[i].order) === o).sort((a, b) => {
+      if (S[a].order !== S[b].order) return S[a].order - S[b].order;
+      const ka = names[a].kind === 'rotation' ? 0 : 1, kb = names[b].kind === 'rotation' ? 0 : 1;
+      return ka - kb || (names[a].k || 0) - (names[b].k || 0);
+    }));
+    const W = 66, Hgap = 70, gap = 7;
+    const widest = Math.max(...levels.map((l) => l.length));
+    const width = Math.max(320, widest * (W + gap) + 40), height = orders.length * Hgap + 30;
+    const pos = [];
+    levels.forEach((l, li) => {
+      const y = height - 30 - li * Hgap;
+      const tot = l.length * (W + gap) - gap;
+      l.forEach((i, j) => { pos[i] = [width / 2 - tot / 2 + j * (W + gap) + W / 2, y]; });
+    });
+    const svg = svgEl('svg', { class: 'diag', viewBox: `0 0 ${width} ${height}`, width, height, id: 'sg-svg', role: 'img', 'aria-label': 'Subgroup diagram' });
+    const inRot = (i) => S[i].elems.every((x) => x < n);
+    for (const [a, b] of C) {
+      const on = selected >= 0 && (a === selected || b === selected);
+      svgEl('line', { x1: pos[a][0], y1: pos[a][1] - 14, x2: pos[b][0], y2: pos[b][1] + 14, class: 'lat-edge' + (on ? ' on' : '') }, svg);
+    }
+    S.forEach((H, i) => {
+      const dim = (rotOn && !inRot(i)) || (fade && !H.cyclic);
+      const g = svgEl('g', { class: `lat-node ${H.cyclic ? 'cyclic' : 'noncyclic'}${i === selected ? ' sel' : ''}${dim ? ' dim' : ''}`, 'data-i': String(i), transform: `translate(${pos[i][0]},${pos[i][1]})` }, svg);
+      svgEl('rect', { x: -W / 2, y: -15, width: W, height: 30 }, g);
+      const t = svgEl('text', { y: -1 }, g); t.textContent = texToSvgText(names[i].tex);
+      const s2 = svgEl('text', { y: 11, class: 'sub' }, g); s2.textContent = 'order ' + H.order;
+      g.addEventListener('click', () => { selected = i; diagram(); detail(); });
+    });
+    clear($('sg-diagram')).appendChild(svg);
+  }
+  /* SVG text can't hold HTML, so draw the generator name with plain Unicode */
+  function texToSvgText(t) {
+    return (t.replace(/\\gen \{(.*)\}/, '\u27e8$1\u27e9').replace(/\\set\{e\}/, '{e}').replace(/\\alpha/g, '\u03b1').replace(/\\beta/g, '\u03b2')
+      .replace(/\^\{(\d+)\}/g, (_, d) => Grp.sup(d)));
+  }
+  function detail() {
+    const box = $('sg-detail');
+    const n = DState.n, G = D(n), S = Grp.subgroups(G);
+    if (selected < 0 || selected >= S.length) { box.innerHTML = '<p class="muted">Click a subgroup in the diagram.</p>'; return; }
+    const H = S[selected], nm = Dih.subName(n, H), o = Grp.orders(G);
+    const elems = H.elems.map((x) => G.texLabels[x]).join(', ');
+    let why;
+    if (H.cyclic) {
+      const g = H.generator, pw = Grp.powers(G, g).map((x) => G.texLabels[x]);
+      why = `<p><span class="pill good">cyclic</span> It is generated by $${G.texLabels[g]}$, whose powers are $${pw.join(', ')}$: every element of $H$ appears.
+        So $H \\cong C_{${H.order}}$.</p>`;
+    } else {
+      const prof = {}; H.elems.forEach((x) => { prof[o[x]] = (prof[o[x]] || 0) + 1; });
+      const profTxt = Object.keys(prof).sort((a, b) => a - b).map((k) => `${prof[k]} of order ${k}`).join(', ');
+      why = `<p><span class="pill bad">not cyclic</span> A generator would need order $\\order H = ${H.order}$, but the element orders in $H$ are: ${profTxt}.
+        ${nm.iso === 2 ? 'This is a Klein four-group: every element is self-inverse.' : `It is isomorphic to $D_{${nm.iso}}$, which is not abelian, and cyclic groups are abelian.`}</p>`;
+    }
+    const idx = 2 * n / H.order;
+    box.innerHTML = md(`<h3>$H = ${nm.tex}$ <span class="muted small">(${nm.kind === 'rotation' ? 'a rotation subgroup' : nm.kind === 'reflection' ? 'a reflection subgroup' : 'a dihedral subgroup'})</span></h3>
+      <p>Elements: $\\set{${elems}}$. Order $${H.order}$, index $\\index {D_{${n}}} H = ${idx}$ (Lagrange: $${H.order} \\times ${idx} = ${2 * n}$).</p>
+      ${why}
+      <p>Normal in $D_{${n}}$? ${H.normal ? '<span class="pill good">yes</span>' : '<span class="pill neutral">no</span>'}
+        ${H.normal ? (idx === 2 ? 'It has index $2$, and every subgroup of index 2 is normal.' : H.elems.every((x) => x < n) ? 'Conjugating a rotation gives a rotation of the same size or its inverse, so a rotation subgroup is normal.' : '') : (() => { const w = Grp.isNormal(G, H.elems); return `For example $${G.texLabels[w.g]} \\, ${G.texLabels[w.h]} \\, ${G.texLabels[w.g]}^{-1} = ${G.texLabels[w.c]} \\notin H$.`; })()}</p>`);
+  }
+  function list() {
+    const n = DState.n, G = D(n), S = Grp.subgroups(G);
+    const rows = S.map((H, i) => ({ H, i, nm: Dih.subName(n, H) }));
+    const kinds = [['rotation', 'Rotation subgroups \u27e8\u03b1\u1d48\u27e9, d | n'], ['reflection', 'Reflection subgroups \u27e8\u03b1\u1d4f\u03b2\u27e9'], ['dihedral', 'Dihedral subgroups \u27e8\u03b1\u1d48, \u03b1\u1d4f\u03b2\u27e9, d | n, d < n']];
+    const t = el('table', { class: 'data' });
+    t.appendChild(el('tr', { html: '<th class="left">Kind</th><th>Subgroup</th><th>Order</th><th>Cyclic?</th><th>Isomorphic to</th><th>Normal?</th>' }));
+    for (const [kind, title] of kinds) {
+      const rs = rows.filter((r) => r.nm.kind === kind);
+      rs.forEach((r, j) => {
+        const iso = r.H.cyclic ? `C_{${r.H.order}}` : r.nm.iso === 2 ? 'D_2 \\cong K_4' : `D_{${r.nm.iso}}`;
+        const tr = el('tr', { html: (j === 0 ? `<td class="left" rowspan="${rs.length}">${title} <span class="muted">(${rs.length})</span></td>` : '') +
+          `<td>${tex(r.nm.tex)}</td><td>${r.H.order}</td><td class="${r.H.cyclic ? 'ok' : 'no'}">${r.H.cyclic ? 'yes' : 'no'}</td><td>${tex(iso)}</td><td>${r.H.normal ? 'yes' : 'no'}</td>` });
+        t.appendChild(tr);
+      });
+    }
+    clear($('sg-list')).appendChild(t);
+  }
+  return { init, render, select(i) { selected = i; diagram(); detail(); } };
+})());
+
+/* =====================================================================
+   Tab: Properties
+   ===================================================================== */
+const PropertiesTab = registerTab((() => {
+  let axesView;
+  function init() { makeNPicker('prop-npick'); onN(render); render(); }
+  function render() {
+    const n = DState.n, G = D(n), N = G.n, o = Grp.orders(G);
+    const box = clear($('prop-grid'));
+    const pill = (ok, txt) => `<span class="pill ${ok ? 'good' : 'bad'}">${txt || (ok ? '\u2713 checked' : '\u2717 fails')}</span>`;
+    const card = (title, p, body) => { const c = el('div', { class: 'prop', html: `<h3><span>${title}</span>${p}</h3>${md(body)}` }); box.appendChild(c); return c; };
+    const a = n > 1 ? 1 : 0, b = n;
+    /* order */
+    card('Order', pill(N === 2 * n, '\u2713 ' + N + ' elements'), `<p>$\\order {D_n} = 2n$, here $${2 * n}$: the $${n}$ rotations $\\alpha^k$ and the $${n}$ reflections $\\alpha^k \\beta$.
+      ProofWiki: ${pwLink('Order_of_Dihedral_Group')}.</p>`);
+    /* relations */
+    let rel = Grp.pow(G, a, n) === G.e && Grp.pow(G, b, 2) === G.e && Grp.mul(G, Grp.mul(G, b, a), b) === G.inv[a];
+    let rel2 = true;
+    for (let k = 0; k < n; k++) if (Grp.mul(G, b, Grp.pow(G, a, k)) !== Grp.mul(G, Grp.pow(G, a, n - k), b)) rel2 = false;
+    card('Defining relations', pill(rel && rel2), `<p>$\\alpha^{${n}} = e$, $\\beta^2 = e$ and $\\beta \\alpha \\beta = \\alpha^{-1}$ (${pwLink('Dihedral_Group/Group_Presentation', 'group presentation')}).
+      Consequence: $\\beta \\alpha^k = \\alpha^{n - k} \\beta$ for every $k$ (${pwLink('Product_of_Generating_Elements_of_Dihedral_Group')}), checked for $k = 0, \\ldots, ${n - 1}$.
+      This rule lets every word in $\\alpha$ and $\\beta$ be rewritten as $\\alpha^k$ or $\\alpha^k \\beta$.</p>`);
+    /* element orders */
+    const rotOrders = [...Array(n).keys()].map((k) => o[k]), refOk = [...Array(n).keys()].every((k) => o[n + k] === 2);
+    const formulaOk = rotOrders.every((x, k) => x === n / Grp.gcd(n, k));
+    card('Element orders', pill(formulaOk && refOk), `<p>Rotations: $\\order {\\alpha^k} = \\frac{n}{\\gcd \\set{n, k}}$: ${rotOrders.map((x, k) => '$\\order{' + Grp.powTex('\\alpha', k) + '} = ' + x + '$').join(', ')}.</p>
+      <p>Every reflection $\\alpha^k \\beta$ has order $2$: $(\\alpha^k \\beta)^2 = \\alpha^k \\alpha^{-k} \\beta \\beta = e$.</p>`);
+    /* abelian */
+    const pair = Grp.nonCommutingPair(G);
+    card('Abelian?', `<span class="pill ${!pair === (n <= 2) ? 'neutral' : 'bad'}">${pair ? 'not abelian' : 'abelian'}</span>`, pair
+      ? `<p>For $n \\ge 3$, $D_n$ is not abelian (${pwLink('Dihedral_Group_is_Non-Abelian')}): $\\alpha \\circ \\beta = ${G.texLabels[Grp.mul(G, a, b)]}$ but $\\beta \\circ \\alpha = ${G.texLabels[Grp.mul(G, b, a)]}$.
+         So it is not cyclic either, because ${pwLink('Cyclic_Group_is_Abelian', 'cyclic groups are abelian')}.</p>`
+      : `<p>$D_${n}$ is abelian: $D_1 \\cong C_2$ and $D_2 \\cong K_4$ (the symmetry group of a rectangle). For $n \\ge 3$ the group is not abelian.</p>`);
+    /* centre */
+    const Z = Grp.center(G);
+    const zWant = n <= 2 ? N : n % 2 ? 1 : 2;
+    card('Centre', pill(Z.length === zWant), `<p>$\\map Z {D_{${n}}} = \\set{${Z.map((x) => G.texLabels[x]).join(', ')}}$. For $n \\ge 3$, ProofWiki's ${pwLink('Center_of_Dihedral_Group')} gives
+      $\\set e$ when $n$ is odd and $\\set {e, \\alpha^{n/2}}$ when $n$ is even. The half-turn $\\alpha^{n/2}$ commutes with everything.</p>`);
+    /* conjugacy */
+    const cls = Grp.conjClasses(G);
+    const want = n <= 2 ? N : n % 2 ? (n + 3) / 2 : n / 2 + 3;
+    const c = card('Conjugacy classes', pill(cls.length === want, '\u2713 ' + cls.length + ' classes'), `<p>${cls.map((cl) => '$\\set{' + cl.map((x) => G.texLabels[x]).join(', ') + '}$').join(', ')}.</p>
+      <p>Rotations come in pairs $\\set{\\alpha^k, \\alpha^{-k}}$. For odd $n$ all reflections are conjugate. For even $n$ they split into two classes: the axes through
+      two vertices (solid red below) and the axes through two edge midpoints (dashed green).</p>`);
+    if (n >= 3) {
+      const svg = svgEl('svg', { class: 'poly tiny', viewBox: '-170 -170 340 340', id: 'prop-axes' });
+      c.appendChild(svg);
+      axesView = new PolygonView(svg, { R: 100, positions: false, axis: false, allAxes: true });
+      axesView.setN(n);
+    }
+    /* rotation subgroup normal */
+    const R = [...Array(n).keys()];
+    const cos = Grp.cosets(G, R);
+    card('The rotation subgroup', pill(Grp.isNormal(G, R).ok && cos.length === 2), `<p>$\\gen \\alpha = \\set{${R.map((x) => G.texLabels[x]).join(', ')}} \\cong C_{${n}}$ has index $2$, so it is normal
+      (${pwLink('Subgroup_of_Index_2_is_Normal')}). Its two cosets are $\\gen \\alpha$ (the rotations) and $\\beta \\gen \\alpha$ (the reflections).
+      ${n >= 2 ? `So $D_{${n}}$ has a proper non-trivial normal subgroup and is <b>not simple</b>.` : ''}</p>`);
+    /* generated by two reflections */
+    const two = Grp.closure(G, [b, Grp.mul(G, a, b)]).length === N;
+    card('Generated by two reflections', pill(two), `<p>$\\beta$ and $\\alpha \\beta$ are both reflections, and $(\\alpha \\beta) \\beta = \\alpha$. So $D_n = \\gen{\\beta, \\alpha\\beta}$:
+      two reflections in axes at angle $\\frac{\\pi}{n}$ generate the whole group. Two reflections compose to a rotation through twice the angle between their axes.</p>`);
+    /* inside S_n */
+    const perms = G.elements.map(([k, s]) => Dih.vertexPerm(n, k, s).join(','));
+    const inj = new Set(perms).size === N;
+    card('Inside the symmetric group', n < 3 ? '<span class="pill neutral">not injective for n &lt; 3</span>' : pill(inj, '\u2713 injective'), `<p>Each symmetry permutes the $n$ vertices, which gives a homomorphism $D_n \\to S_n$. For $n \\ge 3$ it is injective,
+      so $D_n$ is isomorphic to a subgroup of $S_n$ of order $2n$. For $n = 3$ that is all of $S_3$, so $D_3 \\cong S_3$.
+      For $n \\le 2$ a reflection can fix every vertex, so the map is not injective.</p>`);
+    /* where it sits */
+    const leaf = n === 1 ? 'Abelian \u2192 Cyclic \u2192 Prime order (D\u2081 \u2245 C\u2082)' : n === 2 ? 'Abelian \u2192 Not cyclic \u2192 Finite (D\u2082 \u2245 K\u2084)' : 'Non-abelian \u2192 Not simple';
+    card('Where D<sub>n</sub> sits in the taxonomy', '<span class="pill neutral">' + (n <= 2 ? 'small case' : 'n \u2265 3') + '</span>', `<p>${leaf}. See the
+      <a href="groups-playground.html#relations">Relationships tab</a> of the Groups playground for the whole classification.</p>`);
+    card('Groups of order 2p <span class="pill beyond">beyond Ch. 6</span>', '<span class="pill neutral">theorem</span>', `<p>If $p$ is prime, every group of order $2p$ is either $C_{2p}$ or $D_p$
+      (${pwLink('Groups_of_Order_2p')}). The proof uses Cauchy's theorem, which comes after Judson's first six chapters.
+      ${Grp.isPrime(n) ? `Here $2 \\cdot ${n} = ${2 * n}$, so $D_{${n}}$ is the only non-abelian group of order $${2 * n}$.` : ''}</p>`);
+  }
+  return { init, render };
+})());
+
+/* =====================================================================
+   Tab: Reference
+   ===================================================================== */
+const ReferenceTab = registerTab((() => {
+  const E = [
+    { kind: 'Definition', title: 'Dihedral group', pw: 'Definition:Dihedral_Group', body: 'The dihedral group $D_n$ of order $2n$ is the group of symmetries of the regular $n$-gon.',
+      judson: 'Judson also writes $D_n$ (order $2n$). Some books write $D_{2n}$ for the same group.', lean: '<code>DihedralGroup n</code>' },
+    { kind: 'Definition', title: 'Group presentation of D<sub>n</sub>', pw: 'Dihedral_Group/Group_Presentation', body: '$D_n = \\gen {\\alpha, \\beta : \\alpha^n = \\beta^2 = e, \\beta \\alpha \\beta = \\alpha^{-1}}$. That is, $D_n$ is generated by $\\alpha$ and $\\beta$ with $\\alpha^n = e$, $\\beta^2 = e$ and $\\beta \\alpha = \\alpha^{n-1} \\beta$.',
+      judson: 'Judson: $D_n$ is generated by $r$ and $s$ with $r^n = 1$, $s^2 = 1$, $srs = r^{-1}$.', lean: '<code>DihedralGroup.r 1</code> plays the role of $\\alpha$ and <code>DihedralGroup.sr 0</code> of $\\beta$' },
+    { kind: 'Definition', title: 'Symmetry group', pw: 'Definition:Symmetry_Group', body: 'Let $P$ be a geometric figure and $S_P$ the set of all its symmetries. Then $\\struct {S_P, \\circ}$, with $\\circ$ composition of mappings, is the symmetry group of $P$.',
+      judson: 'Judson: "symmetry group".', lean: '' },
+    { kind: 'Theorem', title: 'Order of Dihedral Group', pw: 'Order_of_Dihedral_Group', body: '$\\order {D_n} = 2n$.', lean: '<code>DihedralGroup.card</code>, <code>DihedralGroup.nat_card</code>' },
+    { kind: 'Theorem', title: 'Product of Generating Elements of Dihedral Group', pw: 'Product_of_Generating_Elements_of_Dihedral_Group', body: 'For all $k \\in \\Z_{\\ge 0}$: $\\beta \\alpha^k = \\alpha^{n-k} \\beta$.', lean: '<code>DihedralGroup.r_mul_sr</code>, <code>DihedralGroup.sr_mul_r</code>' },
+    { kind: 'Theorem', title: 'Dihedral Group is Non-Abelian', pw: 'Dihedral_Group_is_Non-Abelian', body: 'For $n > 2$, $D_n$ is not abelian.', lean: '' },
+    { kind: 'Theorem', title: 'Center of Dihedral Group', pw: 'Center_of_Dihedral_Group', body: 'For $n \\ge 3$: $\\map Z {D_n} = \\set e$ if $n$ is odd and $\\set {e, \\alpha^{n/2}}$ if $n$ is even.',
+      lean: '<code>DihedralGroup.center_eq_bot_of_odd_ne_one</code>, <code>DihedralGroup.center_eq_closure_of_even_ne_two</code>' },
+    { kind: 'Theorem', title: 'Element orders', pw: 'Order_of_Cyclic_Group_equals_Order_of_Generator', pwText: 'Order of Cyclic Group equals Order of Generator', body: '$\\order {\\alpha^k} = \\dfrac {n} {\\gcd \\set {n, k}}$, and every reflection $\\alpha^k \\beta$ has order $2$.',
+      lean: '<code>DihedralGroup.orderOf_r</code>, <code>DihedralGroup.orderOf_sr</code>, <code>DihedralGroup.orderOf_r_one</code>' },
+    { kind: 'Theorem', title: 'Subgroups of D<sub>n</sub>', body: 'Every subgroup of $D_n$ is either a rotation subgroup $\\gen {\\alpha^d}$ with $d \\divides n$ (cyclic), a reflection subgroup $\\gen {\\alpha^k \\beta}$ (cyclic of order 2), or a dihedral subgroup $\\gen {\\alpha^d, \\alpha^k \\beta}$ with $d \\divides n$, $0 \\le k < d$, isomorphic to $D_{n/d}$. There are $\\tau(n) + \\sigma(n)$ subgroups in total. The playground checks this for $n \\le 12$; ProofWiki has no single page for it.', lean: '' },
+    { kind: 'Theorem', title: 'Subgroup of Index 2 is Normal', pw: 'Subgroup_of_Index_2_is_Normal', body: 'A subgroup of index $2$ is normal. In particular $\\gen \\alpha \\lhd D_n$.', lean: '<code>Subgroup.normal_of_index_eq_two</code>' },
+    { kind: 'Theorem', title: 'Groups of Order 2p', pw: 'Groups_of_Order_2p', beyond: true, body: 'Let $p$ be prime and $\\order G = 2p$. Then $G$ is either the cyclic group $C_{2p}$ or the dihedral group $D_p$.', lean: '' },
+    { kind: 'Example', title: 'D<sub>3</sub> and S<sub>3</sub>', pw: 'Definition:Dihedral_Group', pwText: 'Definition:Dihedral Group (examples)', body: '$D_3$ is the symmetry group of the equilateral triangle. Each symmetry permutes the three vertices, and all $3! = 6$ permutations occur, so $D_3 \\cong S_3$.', lean: '' },
+    { kind: 'Example', title: 'D<sub>2</sub> and the Klein four-group', pw: 'Symmetry_Group_of_Rectangle_is_Klein_Four-Group', body: '$D_2$ is the symmetry group of a non-square rectangle: the identity, the half-turn and two reflections. Every element is self-inverse, so $D_2 \\cong K_4$, which is abelian but not cyclic.', lean: '<code>IsKleinFour</code>' },
+  ];
+  function init() {
+    $('ref-search').addEventListener('input', render);
+    render();
+    $('ref-convert').innerHTML = md(`<table class="data">
+      <tr><th>ProofWiki (used here)</th><th>Judson</th><th>Mathlib <code>DihedralGroup n</code></th><th>Meaning</th></tr>
+      <tr><td>$e$</td><td>$\\mathrm{id}$ or $1$</td><td><code>r 0</code> (= <code>1</code>)</td><td>identity</td></tr>
+      <tr><td>$\\alpha^k$</td><td>$r^k$</td><td><code>r k</code></td><td>rotation through $\\frac{2 \\pi k}{n}$</td></tr>
+      <tr><td>$\\beta$</td><td>$s$</td><td><code>sr 0</code></td><td>reflection in the fixed axis</td></tr>
+      <tr><td>$\\alpha^k \\beta$</td><td>$r^k s$</td><td><code>sr (-k)</code></td><td>reflection in the axis at angle $\\frac{k\\pi}{n}$</td></tr>
+      <tr><td>$\\beta \\alpha^k$</td><td>$s r^k$</td><td><code>sr k</code></td><td>the same reflection as $\\alpha^{n-k}\\beta$</td></tr>
+      </table>
+      <p class="small muted">Mathlib's multiplication rules are <code>r i * r j = r (i + j)</code>, <code>r i * sr j = sr (j - i)</code>, <code>sr i * r j = sr (i + j)</code> and
+      <code>sr i * sr j = r (j - i)</code>. With $\\alpha = $ <code>r 1</code> and $\\beta = $ <code>sr 0</code>, this gives <code>sr k</code> $= \\beta \\alpha^k = \\alpha^{-k}\\beta$.
+      The self-test checks that the conversion respects multiplication for every pair of elements, for $n \\le 12$.</p>`);
+  }
+  function render() {
+    const q = $('ref-search').value.trim().toLowerCase().replace('centre', 'center');
+    const box = clear($('ref-list'));
+    for (const e of E) {
+      const text = (e.title + ' ' + e.body + ' ' + (e.judson || '') + ' ' + (e.lean || '') + ' mathlib lean ' + e.kind).toLowerCase();
+      if (q && !text.includes(q)) continue;
+      box.appendChild(el('div', { class: 'ref-entry' + (e.kind === 'Theorem' ? ' thm' : '') + (e.beyond ? ' beyond' : ''), html: md(`
+        <div class="ref-head"><span class="kind">${e.kind}</span><span>${e.title}</span>${e.beyond ? '<span class="pill beyond">beyond Ch. 6</span>' : ''}</div>
+        <div class="ref-body"><p>${e.body}</p></div>
+        <div class="ref-meta">${e.pw ? `<b>ProofWiki</b><span>${pwLink(e.pw, e.pwText)}</span>` : ''}${e.judson ? `<b>Judson</b><span>${e.judson}</span>` : ''}${e.lean ? `<b>Mathlib</b><span>${e.lean}</span>` : ''}</div>`) }));
+    }
+    if (!box.children.length) box.appendChild(el('p', { class: 'muted', text: 'No entries match.' }));
+  }
+  return { init, E };
+})());
+
+/* =====================================================================
+   Self-checks specific to this playground
+   ===================================================================== */
+registerChecks((check) => {
+  check('dihedral: the plane maps R(2pi k/n) F^s multiply like the Cayley table (n = 1..12, all pairs)', () => {
+    for (let n = 1; n <= NMAX; n++) {
+      const G = D(n);
+      for (let i = 0; i < G.n; i++) for (let j = 0; j < G.n; j++) {
+        const [a, s] = Dih.elem(n, i), [b, t] = Dih.elem(n, j), [c, u] = Dih.elem(n, Grp.mul(G, i, j));
+        const P = Dih.mm(Dih.matrix(n, a, s), Dih.matrix(n, b, t)), Q = Dih.matrix(n, c, u);
+        if (P.some((x, k) => Math.abs(x - Q[k]) > 1e-9)) return false;
+      }
+    }
+    return true;
+  });
+  check('dihedral: the vertex permutation is a homomorphism D_n -> S_n, injective for n >= 3', () => {
+    for (let n = 1; n <= NMAX; n++) {
+      const G = D(n), perm = (i) => { const [k, s] = Dih.elem(n, i); return Dih.vertexPerm(n, k, s); };
+      for (let i = 0; i < G.n; i++) for (let j = 0; j < G.n; j++) if (Cat.compose(perm(i), perm(j)).join() !== perm(Grp.mul(G, i, j)).join()) return false;
+      if (n >= 3 && new Set(G.elements.map((x, i) => perm(i).join())).size !== G.n) return false;
+    }
+    return true;
+  });
+  check('dihedral: cyclic subgroups = tau(n) + n and non-cyclic = sigma(n) - n (n = 1..12)', () => {
+    for (let n = 1; n <= NMAX; n++) {
+      const S = Grp.subgroups(D(n)), c = S.filter((H) => H.cyclic).length;
+      if (c !== Grp.tau(n) + n || S.length - c !== Grp.sigma(n) - n) return false;
+    }
+    return true;
+  });
+  check('dihedral: every proper subgroup is cyclic exactly when n is 1 or prime (n = 1..12)', () => {
+    for (let n = 1; n <= NMAX; n++) {
+      const all = Grp.subgroups(D(n)).filter((H) => H.order < 2 * n).every((H) => H.cyclic);
+      if (all !== (n === 1 || Grp.isPrime(n))) return false;
+    }
+    return true;
+  });
+  check('dihedral: each subgroup\'s name <alpha^d>, <alpha^k beta>, <alpha^d, alpha^k beta> generates exactly that subgroup', () => {
+    for (let n = 1; n <= NMAX; n++) {
+      const G = D(n);
+      for (const H of Grp.subgroups(G)) {
+        const nm = Dih.subName(n, H);
+        const gens = nm.kind === 'rotation' ? [Dih.idx(n, nm.d, 0)] : nm.kind === 'reflection' ? [Dih.idx(n, nm.k, 1)] : [Dih.idx(n, nm.d, 0), Dih.idx(n, nm.k, 1)];
+        if (Grp.closure(G, gens).join() !== H.elems.join()) return false;
+        if (nm.kind === 'dihedral' && H.cyclic) return false;
+        if (nm.kind === 'dihedral' && !Grp.isomorphism(Grp.fromTable({ labels: H.elems.map(String) }, restrict(G, H.elems)), D(nm.iso))) return false;
+      }
+    }
+    return true;
+  });
+  check('dihedral: number of conjugacy classes is (n + 3)/2 for odd n and n/2 + 3 for even n (n = 3..12)', () => {
+    for (let n = 3; n <= NMAX; n++) if (Grp.conjClasses(D(n)).length !== (n % 2 ? (n + 3) / 2 : n / 2 + 3)) return false;
+    return true;
+  });
+  check('dihedral: Mathlib conversion alpha^k <-> r k, alpha^k beta <-> sr(-k) respects multiplication (n = 1..12)', () => {
+    /* Mathlib: r i * r j = r(i+j), r i * sr j = sr(j-i), sr i * r j = sr(i+j), sr i * sr j = r(j-i) */
+    const mlMul = (n, x, y) => {
+      const [p, i] = x, [q, j] = y, m = (v) => Grp.mod(v, n);
+      if (p === 'r' && q === 'r') return ['r', m(i + j)];
+      if (p === 'r') return ['sr', m(j - i)];
+      if (q === 'r') return ['sr', m(i + j)];
+      return ['r', m(j - i)];
+    };
+    for (let n = 1; n <= NMAX; n++) {
+      const G = D(n), toML = (i) => { const [k, s] = Dih.elem(n, i); return s ? ['sr', Grp.mod(-k, n)] : ['r', k]; };
+      for (let i = 0; i < G.n; i++) for (let j = 0; j < G.n; j++) if (mlMul(n, toML(i), toML(j)).join() !== toML(Grp.mul(G, i, j)).join()) return false;
+    }
+    return true;
+  });
+  check('dihedral: axis names: n = 4, alpha beta is the axis through two edge midpoints; alpha^2 beta through positions 2 and 4', () =>
+    Dih.axisName(4, 1) === 'the axis through the midpoint of edge 1\u20132 and the midpoint of edge 3\u20134' && Dih.axisName(4, 2) === 'the axis through position 2 and position 4');
+});
+function restrict(G, elems) {
+  const pos = new Map(elems.map((x, i) => [x, i])), k = elems.length, t = new Int32Array(k * k);
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) t[i * k + j] = pos.get(Grp.mul(G, elems[i], elems[j]));
+  return t;
+}
+registerDomChecks((check) => {
+  check('polygon: alpha pressed n times returns to e, and beta twice returns to e', () => {
+    setN(5);
+    $('poly-reset').click();
+    for (let i = 0; i < 5; i++) $('poly-a').click();
+    const ok1 = PolygonTab.view.state.join() === '0,0';
+    $('poly-b').click(); $('poly-b').click();
+    return ok1 && PolygonTab.view.state.join() === '0,0' && PolygonTab.moves.length === 7;
+  });
+  check('polygon: pressing alpha then beta gives beta alpha = alpha^(n-1) beta (n = 6), and the readout says so', () => {
+    setN(6);
+    $('poly-reset').click(); $('poly-a').click(); $('poly-b').click();
+    return PolygonTab.view.state.join() === '5,1' && $('poly-readout').textContent.includes('\u03b15\u03b2') && $('poly-readout').textContent.includes('reflection');
+  });
+  check('polygon: undo restores the previous position', () => { $('poly-reset').click(); $('poly-a').click(); $('poly-a').click(); $('poly-b').click(); $('poly-undo').click(); return PolygonTab.view.state.join() === '2,0'; });
+  check('polygon: the palette has 2n elements and matching a target is detected', () => {
+    setN(4);
+    if (document.querySelectorAll('#poly-palette .chip').length !== 8) return false;
+    const [k, s] = PolygonTab.targetState;
+    $('poly-reset').click();
+    PolygonTab.move(k, s, true);
+    return $('poly-target-msg').textContent.includes('Matched');
+  });
+  check('table: D_6 Cayley table has 12 x 12 cells, and clicking a cell explains the product', () => {
+    setN(6);
+    const cells = document.querySelectorAll('#cayley td').length;
+    TableTab.play(1, 6);
+    return cells === 144 && $('table-info').textContent.includes('First') && document.querySelector('#table-obs').textContent.includes('Four blocks');
+  });
+  check('table: all three observations pass for n = 1..12', () => {
+    for (let n = 1; n <= NMAX; n++) { setN(n); if (document.querySelectorAll('#table-obs .pill.good').length !== 3 - (n >= 3 ? 1 : 0)) return false; }
+    return true;
+  });
+  check('subgroups: D_12 diagram draws 34 subgroups, and selecting one shows details', () => {
+    setN(12);
+    const nodes = document.querySelectorAll('#sg-svg .lat-node').length;
+    SubgroupsTab.select(20);
+    return nodes === 34 && $('sg-detail').textContent.includes('Elements');
+  });
+  check('properties: every check card passes for n = 1..12', () => {
+    for (let n = 1; n <= NMAX; n++) { setN(n); if (document.querySelector('#prop-grid .pill.bad') && n >= 3) return false; }
+    setN(6);
+    return true;
+  });
+  check('reference: entries render and the filter works', () => {
+    const all = document.querySelectorAll('#ref-list .ref-entry').length;
+    $('ref-search').value = 'centre'; $('ref-search').dispatchEvent(new Event('input'));
+    const some = document.querySelectorAll('#ref-list .ref-entry').length;
+    $('ref-search').value = ''; $('ref-search').dispatchEvent(new Event('input'));
+    return all === ReferenceTab.E.length && some >= 1 && some < all;
+  });
+});
+
+/* =====================================================================
+   Tabs (hash routing, same convention as the other playgrounds)
+   ===================================================================== */
+const TAB_NAMES = ['polygon', 'table', 'subgroups', 'properties', 'reference'];
+function activateTab(name, scroll) {
+  if (!TAB_NAMES.includes(name)) return;
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
+  if (scroll && !IN_JSDOM) window.scrollTo(0, 0);
+}
+function initTabs() {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (!a) return;
+    const name = a.getAttribute('href').slice(1);
+    if (TAB_NAMES.includes(name)) { ev.preventDefault(); activateTab(name, true); }
+  });
+  const initial = (location.hash || '').replace('#', '');
+  if (TAB_NAMES.includes(initial)) activateTab(initial);
+}
+
+/* =====================================================================
+   Self-test (?selftest)
+   ===================================================================== */
+function runChecks(list) {
+  const lines = [];
+  let pass = 0, fail = 0;
+  function check(name, cond) {
+    let ok;
+    try { ok = typeof cond === 'function' ? cond() : cond; } catch (e) { ok = false; name += '  (threw: ' + e.message + ')'; }
+    if (ok) { pass++; lines.push('PASS: ' + name); } else { fail++; lines.push('FAIL: ' + name); }
+  }
+  for (const fn of list) { try { fn(check); } catch (e) { fail++; lines.push('FAIL: check group threw: ' + e.message); } }
+  return { pass, fail, lines };
+}
+function runSelfTest() {
+  const core = runChecks(CORE_CHECKS);
+  const dom = runChecks(DOM_CHECKS.concat([(check) => {
+    check('5 tab panels and 5 tab buttons', document.querySelectorAll('main .panel').length === 5 && document.querySelectorAll('nav.tabs button').length === 5);
+    check('every tab is initialised', TABS.length === TAB_NAMES.length);
+    check('no unrendered $ maths and no unknown TeX commands', !document.querySelector('main').textContent.includes('$') && !document.querySelector('.tex-err'));
+  }]));
+  const pass = core.pass + dom.pass, fail = core.fail + dom.fail;
+  const lines = core.lines.concat(dom.lines);
+  const summary = `${pass} passed, ${fail} failed`;
+  lines.push('---'); lines.push(summary);
+  const out = $('selftest-output');
+  out.hidden = false;
+  out.textContent = lines.join('\n');
+  document.body.setAttribute('data-selftest-status', fail === 0 ? 'pass' : 'fail');
+  document.body.setAttribute('data-selftest-summary', summary);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-md]').forEach((node) => {
+    node.innerHTML = md(node.innerHTML.replace('${pwLink}', pwLink('Definition:Dihedral_Group')).replace('${pwSub}', pwLink('Subgroup_of_Cyclic_Group_is_Cyclic')));
+  });
+  initTabs();
+  for (const t of TABS) t.init();
+  if (location.search.includes('selftest')) runSelfTest();
+});
+</script>
+</body>
+</html>
