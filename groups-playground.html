@@ -288,6 +288,37 @@
   .pd-arrow { stroke: var(--c1); stroke-width: 1.8; fill: none; marker-end: url(#pd-head); }
   .pd-arrow.second { stroke: var(--c2); }
   .pd-row { font-size: 11px; fill: var(--muted); }
+  /* proofs (same look as the Real Analysis playground's Proof Builder and Spot the Flaw) */
+  .builder { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1rem; }
+  .plist { display: flex; flex-direction: column; gap: 0.3rem; }
+  .plist button { text-align: left; font-size: 0.85rem; padding: 0.45rem 0.55rem; font-weight: 600; }
+  .plist button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .plist .done { color: var(--good); font-weight: 800; }
+  .stars { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+  .stmt { font-size: 1rem; font-weight: 600; margin: 0.2rem 0 0.6rem; }
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+  .written { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.93rem; min-height: 3rem; }
+  .written h4 { margin: 0 0 0.3rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .written ol { margin: 0; padding-left: 1.3rem; }
+  .written li { margin: 0.25rem 0; }
+  .written li .tag { font-size: 0.74rem; color: var(--accent); font-weight: 700; margin-left: 0.35rem; }
+  .written.example { background: var(--bg); border-style: dashed; }
+  .prompt { font-weight: 700; margin: 0.8rem 0 0.4rem; }
+  .choices { display: flex; flex-direction: column; gap: 0.35rem; }
+  .choices button { text-align: left; font-weight: 500; font-size: 0.9rem; padding: 0.5rem 0.65rem; display: flex; gap: 0.5rem; align-items: baseline; }
+  .choices button .ctag { flex: 0 0 8.5rem; font-size: 0.72rem; font-weight: 700; color: var(--accent); }
+  .choices button.wrong { border-color: var(--bad); opacity: 0.75; }
+  .feedback { margin-top: 0.5rem; font-size: 0.9rem; padding: 0.45rem 0.65rem; border-radius: 6px; }
+  .feedback.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); border-left: 3px solid var(--bad); }
+  .feedback.good { background: color-mix(in srgb, var(--good) 12%, transparent); border-left: 3px solid var(--good); }
+  .flaw-lines { list-style: none; margin: 0.5rem 0; padding: 0; counter-reset: fl; }
+  .flaw-lines li { counter-increment: fl; padding: 0.4rem 0.55rem 0.4rem 2.2rem; position: relative; border: 1px solid var(--border); border-radius: 7px; margin: 0.3rem 0; background: var(--panel); cursor: pointer; }
+  .flaw-lines li::before { content: counter(fl); position: absolute; left: 0.7rem; color: var(--muted); font-weight: 700; }
+  .flaw-lines li:hover { border-color: var(--accent); }
+  .flaw-lines li.picked-bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--panel)); }
+  .flaw-lines li.picked-good { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--panel)); }
+  .flaw-lines.locked li { cursor: default; }
+  @media (max-width: 760px) { .builder, .two { grid-template-columns: 1fr; } .choices button { flex-direction: column; gap: 0.1rem; } .choices button .ctag { flex: none; } }
   /* taxonomy */
   .tax-layout { display: grid; grid-template-columns: 1fr; gap: 0.8rem; }
   svg.tax { width: 100%; height: auto; }
@@ -380,6 +411,7 @@
   <button role="tab" id="tabbtn-cyclic" aria-controls="tab-cyclic" aria-selected="false" data-tab="cyclic">Cyclic Groups</button>
   <button role="tab" id="tabbtn-perms" aria-controls="tab-perms" aria-selected="false" data-tab="perms">Permutations</button>
   <button role="tab" id="tabbtn-cosets" aria-controls="tab-cosets" aria-selected="false" data-tab="cosets">Cosets &amp; Lagrange</button>
+  <button role="tab" id="tabbtn-proofs" aria-controls="tab-proofs" aria-selected="false" data-tab="proofs">Proofs</button>
   <button role="tab" id="tabbtn-relations" aria-controls="tab-relations" aria-selected="false" data-tab="relations">Relationships</button>
   <button role="tab" id="tabbtn-reference" aria-controls="tab-reference" aria-selected="false" data-tab="reference">Reference</button>
   <button role="tab" id="tabbtn-practice" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Practice</button>
@@ -772,6 +804,20 @@
     <div id="fe-out"></div>
   </section>
 
+  <!-- ================= Proofs ================= -->
+  <section id="tab-proofs" class="panel" role="tabpanel" aria-labelledby="tabbtn-proofs">
+    <h2>Proofs</h2>
+    <p class="help">Practise the classic proofs from Chapters 3&ndash;6. <b>Proof Builder</b>: choose each next step; a wrong choice
+      explains what goes wrong, and a worked example follows along. <b>Spot the Flaw</b>: each "proof" of a false claim has exactly
+      one wrong line; click it.</p>
+    <div class="subtabs" id="proof-views">
+      <button aria-pressed="true" data-view="builder">Proof Builder</button>
+      <button aria-pressed="false" data-view="flaw">Spot the Flaw</button>
+    </div>
+    <div id="proof-builder"><div class="builder"><div class="plist" id="proof-list"></div><div id="proof-main"></div></div></div>
+    <div id="proof-flaws" class="hidden"><div id="flaw-root"></div></div>
+  </section>
+
   <!-- ================= Relationships ================= -->
   <section id="tab-relations" class="panel" role="tabpanel" aria-labelledby="tabbtn-relations">
     <h2>Relationships between kinds of group</h2>
@@ -999,7 +1045,7 @@ const TEX_SYM = {
   mu: ['\u03bc', 'ord'], nu: ['\u03bd', 'ord'], xi: ['\u03be', 'ord'], pi: ['\u03c0', 'ord'], rho: ['\u03c1', 'ord'], sigma: ['\u03c3', 'ord'],
   tau: ['\u03c4', 'ord'], phi: ['\u03d5', 'ord'], varphi: ['\u03c6', 'ord'], chi: ['\u03c7', 'ord'], psi: ['\u03c8', 'ord'], omega: ['\u03c9', 'ord'],
   Gamma: ['\u0393', 'ord'], Delta: ['\u0394', 'ord'], Phi: ['\u03a6', 'ord'], Sigma: ['\u03a3', 'ord'], Omega: ['\u03a9', 'ord'], Pi: ['\u03a0', 'ord'],
-  checkmark: ['\u2713', 'ord'], star: ['\u22c6', 'ord'], ell: ['\u2113', 'ord'],
+  checkmark: ['\u2713', 'ord'], star: ['\u22c6', 'ord'], ell: ['\u2113', 'ord'], blacksquare: ['\u220e', 'ord'], qed: ['\u220e', 'ord'],
   '#': ['#', 'ord'], '%': ['%', 'ord'], '{': ['{', 'open'], '}': ['}', 'ord'], '|': ['\u2016', 'ord'], '_': ['_', 'ord'], '&': ['&amp;', 'ord'],
   ',': ['\u2009', 'space'], ':': ['\u2005', 'space'], ';': ['\u2004', 'space'], ' ': ['\u00a0', 'space'], '!': ['', 'space'],
   quad: ['\u2003', 'space'], qquad: ['\u2003\u2003', 'space'], left: ['', 'space'], right: ['', 'space'], displaystyle: ['', 'space'], ds: ['', 'space'],
@@ -1715,7 +1761,7 @@ registerChecks((check) => {
 });
 /* ===== END SHARED CORE ===== */
 /* fingerprints of the two shared blocks, checked by ?selftest */
-const SHARED_HASHES = { core: '137c6721', css: '446aea47' };
+const SHARED_HASHES = { core: '94dff967', css: '446aea47' };
 
 /* =====================================================================
    Groups playground. Each tab is a module registered with registerTab.
@@ -2514,6 +2560,489 @@ const CosetsTab = registerTab((() => {
   }
   return { init, setGroup, render, state, applyState };
 })());
+
+/* =====================================================================
+   Tab: Proofs. Proof Builder (choose each next step; wrong choices are
+   explained) and Spot the Flaw (find the one wrong line), in the same
+   style as the Real Analysis playground. Each proof has a worked example
+   computed from an actual group, which fills in as the proof progresses.
+   ===================================================================== */
+const ProofsTab = registerTab((() => {
+  const ok = (t, tag) => ({ ok: true, t, tag });
+  const no = (t, tag, why) => ({ ok: false, t, tag, why });
+  const step = (prompt, line, choices) => ({ prompt, line, choices });
+  const ex = {
+    C7: () => Cat.get('C7'), Z12: () => Cat.get('Z12'), D3: () => Cat.get('D3'), K4: () => Cat.get('K4'), C12: () => Cat.get('C12'), U10: () => Cat.get('U10'), U7: () => Cat.get('U7'),
+  };
+  const L = (G, x) => G.texLabels[x];
+  const SET = (G, xs) => setTex(G, xs);
+  const PROOFS = [
+    {
+      id: 'prime', title: 'A group of prime order is cyclic', pw: 'Prime_Group_is_Cyclic', where: 'Ch. 6',
+      statement: 'Let $\\order G = p$ with $p$ prime. Then $G$ is cyclic.',
+      steps: [
+        step('How do you start?', 'Since $p \\ge 2$, $G$ has an element $g \\ne e$.', [
+          ok('Pick an element $g \\ne e$, which exists because $p \\ge 2$', 'Definition of prime'),
+          no('Pick $g = e$', 'Choice', 'Then $\\gen e = \\set e$, which is only all of $G$ if $\\order G = 1$. A generator has to be a non-identity element.'),
+          no('Every element of $G$ has order $p$', 'Assertion', 'That is true for $g \\ne e$ (and not for $e$), but it is what the proof is about to show. It cannot be the starting point.'),
+        ]),
+        step('What do you know about the subgroup $\\gen g$?', '$\\gen g \\le G$, so by Lagrange $\\order {\\gen g}$ divides $\\order G = p$.', [
+          ok('$\\gen g$ is a subgroup of $G$, so $\\order {\\gen g}$ divides $p$', 'Lagrange'),
+          no('$\\order {\\gen g} = p$ because $g \\ne e$', 'Order of an element', 'Being non-identity does not force order $p$: in $C_6$ the element $a^3 \\ne e$ has order $2$. Some theorem has to rule out the other orders.'),
+          no('$\\order {\\gen g}$ divides $p - 1$', 'Fermat', 'That mixes this up with Fermat\'s Little Theorem, which is about $\\Z\'_p$, a group of order $p - 1$. Here the group has order $p$.'),
+        ]),
+        step('Which orders are possible?', 'The only divisors of $p$ are $1$ and $p$. Since $e, g \\in \\gen g$ with $g \\ne e$, $\\order {\\gen g} \\ne 1$, so $\\order {\\gen g} = p$.', [
+          ok('$1$ or $p$; not $1$, because $\\gen g$ contains $e$ and $g \\ne e$. So $\\order {\\gen g} = p$', 'p is prime'),
+          no('Any number from $1$ to $p$', 'Lagrange', 'Lagrange says the order divides $p$. A prime has only two positive divisors.'),
+          no('It must be $1$, since $\\gen g$ is generated by one element', 'Definition of cyclic', '$\\gen g$ contains every power of $g$, not just one element. For $g \\ne e$ it has at least the two elements $e$ and $g$.'),
+        ]),
+        step('Finish the proof.', '$\\gen g \\subseteq G$ and both have $p$ elements, so $\\gen g = G$, and $G$ is cyclic. $\\blacksquare$', [
+          ok('$\\gen g \\subseteq G$ and both have $p$ elements, so $\\gen g = G$', 'Finite sets'),
+          no('So $G$ is abelian, and therefore cyclic', 'Cyclic Group is Abelian', 'The implication goes the other way: cyclic implies abelian, but abelian does not imply cyclic ($K_4$).'),
+          no('So $G \\cong \\struct {\\Z, +}$', 'Infinite Cyclic Group', '$G$ is finite. A cyclic group of order $p$ is isomorphic to $\\struct {\\Z_p, +_p}$.'),
+        ]),
+      ],
+      closing: 'The same argument shows that every element other than $e$ generates $G$.',
+      example: (k) => {
+        const G = ex.C7(), g = 3, pw = Grp.powers(G, g);
+        return [`Take $G = C_7 = \\gen a$.`, `Pick $g = ${L(G, g)} \\ne e$.`, `By Lagrange $\\order {\\gen {${L(G, g)}}}$ is $1$ or $7$.`,
+          `$\\gen {${L(G, g)}} = ${SET(G, pw)}$ has $${pw.length}$ elements.`, `So $C_7 = \\gen {${L(G, g)}}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'subcyc', title: 'Every subgroup of a cyclic group is cyclic', pw: 'Subgroup_of_Cyclic_Group_is_Cyclic', where: 'Ch. 4',
+      statement: 'Let $G = \\gen g$ and $H \\le G$. Then $H$ is cyclic.',
+      steps: [
+        step('First deal with the easy case.', 'If $H = \\set e$, then $H = \\gen e$ is cyclic. So assume $H \\ne \\set e$.', [
+          ok('If $H = \\set e$ then $H = \\gen e$. Assume from now on that $H \\ne \\set e$', 'Trivial Group is Cyclic'),
+          no('Assume $H = G$', 'Choice', 'That is only one possible subgroup. The proof has to handle every $H \\le G$.'),
+          no('Assume $G$ is finite', 'Choice', 'The theorem also covers infinite cyclic groups such as $\\Z$, and the argument below works for both. Restricting to finite $G$ proves less than claimed.'),
+        ]),
+        step('Choose a candidate generator for $H$.', '$H$ contains some $g^m$ with $m \\ne 0$, and then also $g^{-m}$, so $H$ contains a positive power of $g$. Let $k$ be the smallest positive integer with $g^k \\in H$.', [
+          ok('Let $k$ be the smallest positive integer with $g^k \\in H$ (one exists, since $g^m \\in H$ gives $g^{-m} \\in H$)', 'Well-Ordering Principle'),
+          no('Let $k$ be the largest integer with $g^k \\in H$', 'Choice', 'There may be no largest: in $\\Z$, the subgroup $3\\Z$ contains $3, 6, 9, \\ldots$ without end.'),
+          no('Use $g$ itself as the generator of $H$', 'Choice', '$g$ need not be in $H$ at all. In $\\Z_{12}$, the subgroup $\\set{0, 4, 8}$ does not contain $1$.'),
+        ]),
+        step('Take any $g^n \\in H$. How do you compare $n$ with $k$?', 'Divide: $n = q k + r$ with $0 \\le r < k$. Then $g^r = g^n (g^k)^{-q} \\in H$, since $H$ is a subgroup.', [
+          ok('Divide: $n = qk + r$ with $0 \\le r < k$, so $g^r = g^n (g^k)^{-q} \\in H$', 'Division Theorem'),
+          no('$k$ divides $n$, because $k$ is the smallest positive exponent', 'Minimality', 'That is the statement to be proved. Minimality alone says nothing about divisibility until you divide and look at the remainder.'),
+          no('Bézout gives $n = qk$ for some $q$', 'Bézout', 'Bézout writes $\\gcd \\set{n, k}$ as $nx + ky$. It does not say $k \\divides n$.'),
+        ]),
+        step('Finish the proof.', 'Since $0 \\le r < k$ and $k$ is the smallest positive exponent with $g^k \\in H$, $r = 0$. So $g^n = (g^k)^q$, and $H = \\gen {g^k}$. $\\blacksquare$', [
+          ok('$r < k$ and $g^r \\in H$ force $r = 0$, so $g^n = (g^k)^q$ and $H = \\gen {g^k}$', 'Minimality of k'),
+          no('So $r = k$, and $g^n = (g^k)^{q+1}$', 'Division Theorem', 'The remainder satisfies $0 \\le r < k$, so $r = k$ is impossible.'),
+          no('So $r$ can be anything less than $k$', 'Division Theorem', 'A positive $r < k$ with $g^r \\in H$ would contradict the choice of $k$ as the smallest. That contradiction is the point: it forces $r = 0$.'),
+        ]),
+      ],
+      closing: 'In $\\Z$ this says every subgroup is $k\\Z$; in $C_n$ it gives one subgroup for each divisor of $n$.',
+      example: (k) => {
+        const G = ex.Z12();
+        return ['Take $G = \\Z_{12} = \\gen 1$ and $H = \\set{0, 4, 8}$.', '$H \\ne \\set 0$.', 'The smallest positive $k$ with $k \\cdot 1 \\in H$ is $k = 4$.',
+          'Take $8 \\in H$: $8 = 2 \\cdot 4 + 0$, so the remainder is $0$.', `So $H = \\gen 4 = ${SET(G, Grp.powers(G, 4).sort((a, b) => a - b))}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'lagrange', title: "Lagrange's theorem", pw: 'Lagrange%27s_Theorem_(Group_Theory)', where: 'Ch. 6',
+      statement: 'Let $G$ be finite and $H \\le G$. Then $\\order H$ divides $\\order G$, and $\\index G H = \\order G / \\order H$.',
+      steps: [
+        step('What do the left cosets of $H$ do to $G$?', 'Each $x$ lies in $x H$ (because $e \\in H$), and two left cosets are either equal or disjoint. So the left cosets partition $G$.', [
+          ok('They partition $G$: $x \\in xH$, and two cosets are equal or disjoint', 'Coset Space forms Partition'),
+          no('They are all subgroups of $G$', 'Subgroup', 'Only $H = eH$ is. If $x \\notin H$ then $e \\notin xH$, so $xH$ is not a subgroup.'),
+          no('They are the same as the right cosets', 'Normal subgroup', 'That only happens when $H$ is normal. In $D_3$ with $H = \\gen \\beta$, $\\alpha H \\ne H \\alpha$. Lagrange does not need it.'),
+        ]),
+        step('How big is each coset?', '$h \\mapsto x h$ is a bijection $H \\to xH$: it is onto by definition, and one-to-one by cancellation. So $\\order {xH} = \\order H$.', [
+          ok('$h \\mapsto xh$ is a bijection $H \\to xH$, so $\\order {xH} = \\order H$', 'Cancellation Laws'),
+          no('$\\order {xH} \\le \\order H$, since $xH$ is the image of $H$', 'Mappings', 'True, but too weak to count with. You also need the map to be one-to-one, which is where cancellation comes in: $x h = x h\' \\implies h = h\'$.'),
+          no('$\\order {xH} = \\order x \\cdot \\order H$', 'Order', 'The coset has exactly one element $x h$ for each $h \\in H$. The order of $x$ plays no part.'),
+        ]),
+        step('Count the elements of $G$.', '$G$ is a disjoint union of $\\index G H$ cosets, each with $\\order H$ elements, so $\\order G = \\index G H \\cdot \\order H$.', [
+          ok('$G$ is a disjoint union of $\\index G H$ cosets of size $\\order H$, so $\\order G = \\index G H \\cdot \\order H$', 'Counting'),
+          no('$\\order G = \\index G H + \\order H$', 'Counting', 'The cosets each contribute $\\order H$ elements; you multiply the number of cosets by their size.'),
+          no('$\\order G = \\order H^2$', 'Counting', 'There are $\\index G H$ cosets, which need not equal $\\order H$. In $D_3$ with $\\order H = 2$ there are $3$ cosets.'),
+        ]),
+        step('Finish the proof.', 'So $\\order H$ divides $\\order G$, and $\\index G H = \\order G / \\order H$. $\\blacksquare$', [
+          ok('So $\\order H \\divides \\order G$ and $\\index G H = \\order G / \\order H$', 'Divisibility'),
+          no('So $G$ has a subgroup of every order dividing $\\order G$', 'Converse', 'That is the converse, and it is false: $A_4$ has order $12$ but no subgroup of order $6$.'),
+          no('So $H$ is normal in $G$', 'Normal subgroup', 'Nothing here shows $x H = H x$. Many subgroups are not normal, such as $\\gen \\beta$ in $D_3$.'),
+        ]),
+      ],
+      closing: 'Corollaries: $\\order g$ divides $\\order G$, $g^{\\order G} = e$, groups of prime order are cyclic, and Euler\'s and Fermat\'s theorems.',
+      example: (k) => {
+        const G = ex.D3(), H = [0, 3], C = Grp.cosets(G, H, 'left');
+        return [`Take $G = D_3$ and $H = \\gen \\beta = ${SET(G, H)}$.`, `The left cosets are ${C.map((c) => '$' + SET(G, c.elems) + '$').join(', ')}: they do not overlap and they cover $G$.`,
+          `Each has $${H.length}$ elements.`, `$${G.n} = ${C.length} \\cdot ${H.length}$.`, `So $\\order H = ${H.length}$ divides $${G.n}$, and $\\index G H = ${C.length}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'exp2', title: 'If every element is self-inverse, the group is abelian', pw: 'All_Elements_Self-Inverse_then_Abelian', where: 'Ch. 3',
+      statement: 'Suppose $x^2 = e$ for every $x \\in G$. Then $G$ is abelian.',
+      steps: [
+        step('What does $x^2 = e$ tell you about $x$?', 'Multiplying $x x = e$ by $x^{-1}$ gives $x = x^{-1}$, for every $x \\in G$.', [
+          ok('$x = x^{-1}$ for every $x \\in G$', 'Inverse'),
+          no('$x = e$ for every $x$', 'Cancellation', '$x^2 = e$ does not cancel down to $x = e$: in $K_4$, $a^2 = e$ but $a \\ne e$.'),
+          no('$x^2 = x$ for every $x$', 'Algebra', 'From $x^2 = e$ you would get $x = e$ that way, which is false in $K_4$. The useful reading is that $x$ is its own inverse.'),
+        ]),
+        step('Take $a, b \\in G$. What can you say about $a b$?', '$ab \\in G$, so $ab$ is self-inverse too: $ab = (ab)^{-1}$.', [
+          ok('$ab \\in G$ is self-inverse as well: $ab = (ab)^{-1}$', 'Closure'),
+          no('$(ab)^{-1} = a^{-1} b^{-1}$, so $ab = a^{-1}b^{-1} = ab$', 'Inverse of Product', 'The inverse of a product reverses the order: $(ab)^{-1} = b^{-1} a^{-1}$. Writing $a^{-1} b^{-1}$ quietly assumes the commutativity you are trying to prove.'),
+          no('$ab = e$', 'Inverse', 'Only $(ab)^2 = e$ follows. In $K_4$, $ab = c \\ne e$.'),
+        ]),
+        step('Finish the proof.', '$ab = (ab)^{-1} = b^{-1} a^{-1} = b a$. So $G$ is abelian. $\\blacksquare$', [
+          ok('$ab = (ab)^{-1} = b^{-1} a^{-1} = b a$', 'Inverse of Product'),
+          no('$ab = (ab)^{-1} = a^{-1} b^{-1} = ab$, so $G$ is abelian', 'Inverse of Product', 'This line is true but proves nothing: it ends where it started, and it uses the wrong formula for $(ab)^{-1}$ on the way.'),
+          no('Since $a^2 = b^2 = e$, $a = b$', 'Cancellation', '$a^2 = b^2$ does not give $a = b$: in $K_4$, $a^2 = b^2 = e$ with $a \\ne b$.'),
+        ]),
+      ],
+      closing: 'Examples: $K_4$, $C_2^3$ and every $C_2^n$. Abelian alone is not enough for the converse: $C_4$ is abelian and $a^2 \\ne e$.',
+      example: (k) => {
+        const G = ex.K4();
+        return ['Take $G = K_4 = \\set{e, a, b, c}$: $a^2 = b^2 = c^2 = e$.', 'So $a^{-1} = a$, $b^{-1} = b$, $c^{-1} = c$.',
+          `$a b = ${L(G, Grp.mul(G, 1, 2))}$, and $(ab)^{-1} = ${L(G, G.inv[Grp.mul(G, 1, 2)])}$.`, `$b a = ${L(G, Grp.mul(G, 2, 1))} = a b$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'cycab', title: 'Every cyclic group is abelian', pw: 'Cyclic_Group_is_Abelian', where: 'Ch. 4',
+      statement: 'Let $G = \\gen g$. Then $G$ is abelian.',
+      steps: [
+        step('Take $a, b \\in G$. How do you write them?', '$a = g^m$ and $b = g^n$ for some $m, n \\in \\Z$.', [
+          ok('$a = g^m$ and $b = g^n$ for some $m, n \\in \\Z$', 'Definition of cyclic'),
+          no('$a = g$ and $b = g$', 'Definition of cyclic', 'That only covers one pair. Every element is some power of $g$, with possibly different exponents.'),
+          no('$a = g^m$ and $b = h^n$ for another generator $h$', 'Generator', 'Bringing in a second generator does not help. One generator expresses every element, which is what makes the calculation work.'),
+        ]),
+        step('Finish the proof.', '$ab = g^m g^n = g^{m+n} = g^{n+m} = g^n g^m = ba$. $\\blacksquare$', [
+          ok('$ab = g^m g^n = g^{m+n} = g^{n+m} = g^n g^m = ba$', 'Index laws'),
+          no('$ab = g^{mn} = g^{nm} = ba$', 'Index laws', 'Powers of the same element add: $g^m g^n = g^{m+n}$. $g^{mn}$ is $(g^m)^n$.'),
+          no('$ab = ba$ because $G$ is a group', 'Group axioms', 'Groups need not be abelian ($S_3$). The point is that both elements are powers of the same $g$.'),
+        ]),
+      ],
+      closing: 'The converse is false: $K_4$ is abelian but not cyclic.',
+      example: (k) => {
+        
+        return [`Take $G = \\Z'_7 = \\gen 3$ (the element $3$).`, `$2 = 3^2$ and $6 = 3^3$ in $\\Z'_7$.`, `$2 \\times_7 6 = ${(2 * 6) % 7} = 3^5 = 6 \\times_7 2$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'order', title: 'The order of a power in a cyclic group', pw: 'Order_of_Subgroup_of_Cyclic_Group', where: 'Ch. 4',
+      statement: 'Let $C_n = \\gen a$ and $d = \\gcd \\set {n, k}$. Then $\\order {a^k} = n / d$.',
+      steps: [
+        step('When is $(a^k)^m = e$?', '$(a^k)^m = a^{km}$, and $a^{km} = e$ exactly when $n \\divides km$.', [
+          ok('$(a^k)^m = a^{km} = e$ exactly when $n \\divides km$', 'Cyclic Group Elements whose Powers equal Identity'),
+          no('Exactly when $n \\divides m$', 'Order', 'That is the condition for $a^m = e$. For $(a^k)^m$ the exponent is $km$.'),
+          no('Exactly when $k \\divides m$', 'Order', 'In $C_{12}$ with $k = 8$: $(a^8)^8 = a^{64} = a^4 \\ne e$, although $8 \\divides 8$. The condition is about $km$ and $n$.'),
+        ]),
+        step('Simplify the divisibility condition.', 'Write $n = d n\'$ and $k = d k\'$ with $n\' \\perp k\'$. Then $n \\divides k m \\iff n\' \\divides k\' m \\iff n\' \\divides m$.', [
+          ok('With $n = dn\'$, $k = dk\'$ and $n\' \\perp k\'$: $n \\divides km \\iff n\' \\divides m$', "Euclid's Lemma"),
+          no('$n \\divides km$ iff $n \\divides k$ or $n \\divides m$', "Euclid's Lemma", 'That only works when $n$ is prime. In $C_{12}$: $12 \\divides 8 \\cdot 3$, but $12 \\nmid 8$ and $12 \\nmid 3$.'),
+          no('$n \\divides km$ iff $n\' \\divides k\'$', 'Divisibility', 'Since $n\' \\perp k\'$, $n\' \\divides k\'$ only when $n\' = 1$. The condition should be about $m$.'),
+        ]),
+        step('Finish the proof.', 'The smallest positive $m$ with $n\' \\divides m$ is $n\' = n / d$. So $\\order {a^k} = n / \\gcd \\set {n, k}$. $\\blacksquare$', [
+          ok('The smallest such $m > 0$ is $n\' = n/d$, so $\\order {a^k} = n / \\gcd \\set {n, k}$', 'Definition of order'),
+          no('So $\\order {a^k} = n / k$', 'Order', '$n / k$ need not be an integer: in $C_{12}$, $a^8$ has order $3$, not $1.5$.'),
+          no('So $\\order {a^k} = d$', 'Order', 'In $C_{12}$, $a^8$ has $d = 4$ but order $3 = 12 / 4$.'),
+        ]),
+      ],
+      closing: 'So $a^k$ generates $C_n$ exactly when $\\gcd \\set {n, k} = 1$, and $C_n$ has $\\phi(n)$ generators.',
+      example: (k) => {
+        const G = ex.C12(), pw = Grp.powers(G, 8);
+        return ['Take $C_{12}$ and $a^8$: $d = \\gcd \\set {12, 8} = 4$.', '$(a^8)^m = e$ iff $12 \\divides 8m$.', '$12 = 4 \\cdot 3$, $8 = 4 \\cdot 2$: $12 \\divides 8m \\iff 3 \\divides m$.',
+          `So $\\order {a^8} = 3$: its powers are $${SET(G, pw)}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'units', title: "The reduced residues form a group", pw: 'Reduced_Residue_System_under_Multiplication_forms_Abelian_Group', where: 'Ch. 3',
+      statement: "$\\struct {\\Z'_m, \\times_m}$ is a group.",
+      steps: [
+        step('Closure: why is the product of two reduced residues again one?', 'If $a \\perp m$ and $b \\perp m$, then $ab \\perp m$: a prime dividing $ab$ and $m$ would divide $a$ or $b$.', [
+          ok('If $a \\perp m$ and $b \\perp m$ then $ab \\perp m$: a prime factor of $m$ dividing $ab$ would divide $a$ or $b$', "Euclid's Lemma"),
+          no('$a b < m$, so $a b \\in \\Z\'_m$', 'Size', 'Products can exceed $m$ ($3 \\cdot 7 = 21 > 10$); $\\times_m$ reduces them. Being less than $m$ is not the issue anyway: being coprime to $m$ is.'),
+          no('$a + b \\perp m$', 'Addition', 'The operation is multiplication. And sums of units need not be units: $1 + 1 = 2$ is not coprime to $10$.'),
+        ]),
+        step('Associativity and identity.', '$\\times_m$ is associative because integer multiplication is, and $1 \\perp m$ is an identity.', [
+          ok('Associative because integer multiplication is; $1$ is the identity', 'Integers modulo m'),
+          no('$0$ is the identity', 'Identity', '$0 \\times_m a = 0$, so $0$ absorbs everything. It is the identity for $+_m$, not $\\times_m$, and it is not even in $\\Z\'_m$.'),
+          no('$m - 1$ is the identity', 'Identity', '$(m - 1) a \\equiv -a$, so $m - 1$ acts like $-1$.'),
+        ]),
+        step('Inverses: given $a \\perp m$, find $x$ with $a x \\equiv 1$.', 'By Bézout, $a x + m y = 1$ for some $x, y$. So $a x \\equiv 1 \\pmod m$, and $x \\perp m$ (any common factor of $x$ and $m$ would divide $1$). $\\blacksquare$', [
+          ok('Bézout: $a x + m y = 1$, so $a x \\equiv 1 \\pmod m$ and $x \\perp m$', "Bézout's Identity"),
+          no('The inverse of $a$ is $m - a$', 'Inverse', 'That is the inverse for $+_m$: $a + (m - a) = m \\equiv 0$.'),
+          no('The inverse of $a$ is $1/a$', 'Inverse', '$1/a$ is not an integer, so it is not a residue modulo $m$. You need an integer $x$ with $ax \\equiv 1$.'),
+        ]),
+      ],
+      closing: 'Its order is $\\phi(m)$, which is what makes Euler\'s theorem a special case of Lagrange.',
+      example: (k) => {
+        const m = 10, R = Grp.egcd(3, m);
+        return ["Take $m = 10$: $\\Z'_{10} = \\set{1, 3, 7, 9}$.", '$3 \\times_{10} 7 = 1$ and $7 \\times_{10} 9 = 3$: still in $\\Z\'_{10}$.', '$1$ is the identity.',
+          `Bézout: $3 \\cdot (${R.x}) + 10 \\cdot (${R.y}) = 1$, so $3^{-1} = ${Grp.mod(R.x, m)}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'euler', title: "Euler's theorem from Lagrange", pw: 'Euler%27s_Theorem_(Number_Theory)', where: 'Ch. 6',
+      statement: 'If $a \\perp m$, then $a^{\\phi(m)} \\equiv 1 \\pmod m$.',
+      steps: [
+        step('Which group should you work in?', "$\\eqclass a m \\in \\Z'_m$, a group of order $\\phi(m)$.", [
+          ok("$\\Z'_m$ under $\\times_m$, which has order $\\phi(m)$ and contains $\\eqclass a m$", 'Reduced residues'),
+          no('$\\struct {\\Z_m, +_m}$', 'Integers modulo m', 'In that group the "powers" of $a$ are its multiples $a, 2a, \\ldots$. Euler\'s theorem is about products.'),
+          no('$\\struct {\\Z_m, \\times_m}$', 'Group axioms', 'That is not a group for $m > 1$ ($0$ has no inverse), so Lagrange does not apply.'),
+        ]),
+        step('What does Lagrange give you?', 'The order $k$ of $\\eqclass a m$ divides $\\order {\\Z\'_m} = \\phi(m)$. Write $\\phi(m) = k t$.', [
+          ok('The order $k$ of $a$ divides $\\phi(m)$; write $\\phi(m) = kt$', 'Order of Element Divides Order of Finite Group'),
+          no('The order of $a$ is $\\phi(m)$', 'Order', 'Not always: in $\\Z\'_8$ every element has order at most $2$, while $\\phi(8) = 4$.'),
+          no('The order of $a$ divides $m$', 'Lagrange', 'The group has $\\phi(m)$ elements, not $m$. In $\\Z\'_9$, $2$ has order $6$, which does not divide $9$.'),
+        ]),
+        step('Finish the proof.', '$a^{\\phi(m)} = (a^k)^t \\equiv 1^t = 1 \\pmod m$. $\\blacksquare$', [
+          ok('$a^{\\phi(m)} = (a^k)^t \\equiv 1^t = 1 \\pmod m$', 'Index laws'),
+          no('So $a^m \\equiv 1 \\pmod m$', 'Exponent', 'The exponent is $\\phi(m)$. With $a = 2$, $m = 9$: $2^9 = 512 \\equiv 8 \\pmod 9$.'),
+          no('So $a^{\\phi(m)} \\equiv 0 \\pmod m$', 'Identity', 'The identity of $\\Z\'_m$ is $1$, not $0$.'),
+        ]),
+      ],
+      closing: "When $m = p$ is prime, $\\phi(p) = p - 1$: this is Fermat's Little Theorem.",
+      example: (k) => {
+        const pw = [1, 3, 9, 7];
+        return ["Take $m = 10$, $a = 3$: $\\Z'_{10}$ has order $\\phi(10) = 4$.", `The powers of $3$ are ${pw.map((v, i) => `$3^{${i}} \\equiv ${v}$`).join(', ')}, so $3$ has order $4$.`,
+          `$3^4 = 81 \\equiv ${81 % 10} \\pmod{10}$.`].slice(0, k + 1);
+      },
+    },
+    {
+      id: 'index2', title: 'A subgroup of index 2 is normal', pw: 'Subgroup_of_Index_2_is_Normal', where: 'Ch. 6',
+      statement: 'If $\\index G H = 2$, then $x H = H x$ for every $x \\in G$.',
+      steps: [
+        step('What are the left cosets?', 'There are two: $H$ itself, and its complement $G \\setminus H$. The same goes for the right cosets.', [
+          ok('$H$ and $G \\setminus H$, since the two cosets partition $G$. The right cosets are the same two sets', 'Coset Space forms Partition'),
+          no('$H$ and $x H$, where $x H$ depends on which $x \\notin H$ you pick', 'Cosets', 'With only two cosets, every $x \\notin H$ gives the same coset, the complement of $H$.'),
+          no('Two subgroups of order $\\order G / 2$', 'Subgroup', 'Only $H$ is a subgroup. The other coset does not contain $e$.'),
+        ]),
+        step('Finish the proof.', 'If $x \\in H$, then $xH = H = Hx$. If $x \\notin H$, then $xH = G \\setminus H = Hx$. So $xH = Hx$ for all $x$: $H$ is normal. $\\blacksquare$', [
+          ok('$x \\in H$: $xH = H = Hx$. $x \\notin H$: $xH = G \\setminus H = Hx$', 'Definition of normal'),
+          no('So $H$ is abelian', 'Abelian', 'Normal is about $H$ sitting symmetrically in $G$, not about $H$ commuting. $\\gen \\alpha$ in $D_3$ happens to be abelian, but that is not what was proved.'),
+          no('So $G$ is abelian', 'Abelian', '$D_3$ has the normal subgroup $\\gen \\alpha$ of index 2, and $D_3$ is not abelian.'),
+        ]),
+      ],
+      closing: 'Examples: $A_n \\lhd S_n$, and the rotations $\\gen \\alpha \\lhd D_n$.',
+      example: (k) => {
+        const G = ex.D3(), H = [0, 1, 2];
+        return [`Take $G = D_3$ and $H = \\gen \\alpha = ${SET(G, H)}$, of index $2$.`, `The other coset is $${SET(G, [3, 4, 5])}$.`,
+          `For example $\\beta H = ${SET(G, H.map((h) => Grp.mul(G, 3, h)).sort())} = H \\beta$.`].slice(0, k + 1);
+      },
+    },
+  ];
+  /* ---------- Spot the Flaw ---------- */
+  const FLAWS = [
+    { id: 'abcyc', claim: 'Every abelian group is cyclic.', lines: [
+        ['Let $G$ be abelian.', 'The hypothesis.'],
+        ['Pick $g \\in G$ of the largest possible order.', 'For a finite group this is a legal choice.'],
+        ['Every $h \\in G$ commutes with $g$, so $h$ is a power of $g$.', null],
+        ['So $G = \\gen g$. $\\blacksquare$', 'This would follow from the previous line.']],
+      bad: 3, why: 'Commuting with $g$ does not make $h$ a power of $g$. Every element of an abelian group commutes with every other.',
+      fix: 'The claim is false. In $K_4$ every element has order at most $2$, so no element generates the group of order $4$.',
+      counter: () => { const G = Cat.get('K4'); return Grp.isAbelian(G) && !Grp.isCyclic(G); } },
+    { id: 'converse', claim: 'If $d$ divides $\\order G$, then $G$ has a subgroup of order $d$.', lines: [
+        ['Let $\\order G = n$ and $d \\divides n$.', 'The hypothesis.'],
+        ['By Lagrange, the order of every subgroup divides $n$.', 'Correct.'],
+        ['So the possible subgroup orders are exactly the divisors of $n$.', null],
+        ['Hence $G$ has a subgroup of order $d$. $\\blacksquare$', 'This would follow from the previous line.']],
+      bad: 3, why: 'Lagrange gives one direction only: subgroup orders are among the divisors. It does not say every divisor is reached.',
+      fix: 'The claim is false: $A_4$ has order $12$ and no subgroup of order $6$. (For prime $d$ it is true, by Cauchy\'s theorem, after Ch. 6.)',
+      counter: () => !Grp.subgroups(Cat.get('A4')).some((H) => H.order === 6) },
+    { id: 'dncyc', claim: 'Every subgroup of $D_n$ is cyclic.', lines: [
+        ['Let $H \\le D_n$.', 'The hypothesis.'],
+        ['Every element of $D_n$ is a rotation $\\alpha^k$ or a reflection $\\alpha^k \\beta$.', 'Correct.'],
+        ['The rotations form the cyclic group $\\gen \\alpha$, and each reflection generates a cyclic group of order 2.', 'Correct.'],
+        ['So $H$, being made of rotations and reflections, is cyclic. $\\blacksquare$', null]],
+      bad: 4, why: 'Each element generates a cyclic subgroup, but $H$ can contain several elements that no single one generates. Mixing a rotation with a reflection usually gives a non-cyclic subgroup.',
+      fix: 'False: $\\gen {\\alpha^2, \\beta} = \\set{e, \\alpha^2, \\beta, \\alpha^2 \\beta}$ in $D_4$ is a Klein four-group. What is true: every subgroup of $\\gen \\alpha$ is cyclic, and for prime $n$ every proper subgroup of $D_n$ is.',
+      counter: () => { const G = Cat.get('D4'); const H = Grp.closure(G, [2, 4]); return H.length === 4 && !Grp.subgroups(G).find((K) => K.key === H.join(',')).cyclic; } },
+    { id: 'sq', claim: '$(ab)^2 = a^2 b^2$ in every group.', lines: [
+        ['$(ab)^2 = (ab)(ab)$.', 'Definition of a power.'],
+        ['$= a (b a) b$.', 'Associativity.'],
+        ['$= a (a b) b$.', null],
+        ['$= a^2 b^2$. $\\blacksquare$', 'Associativity again.']],
+      bad: 3, why: 'Replacing $ba$ by $ab$ assumes $a$ and $b$ commute.',
+      fix: 'False in non-abelian groups: in $D_3$, $(\\alpha \\beta)^2 = e$ but $\\alpha^2 \\beta^2 = \\alpha^2$. In fact $(ab)^2 = a^2 b^2$ for all $a, b$ exactly when $G$ is abelian.',
+      counter: () => { const G = Cat.get('D3'), ab = Grp.mul(G, 1, 3); return Grp.pow(G, ab, 2) !== Grp.mul(G, Grp.pow(G, 1, 2), Grp.pow(G, 3, 2)); } },
+    { id: 'lcm', claim: '$\\order {ab} = \\lcm \\set {\\order a, \\order b}$.', lines: [
+        ['Let $\\order a = m$, $\\order b = n$ and $L = \\lcm \\set{m, n}$.', 'Set-up.'],
+        ['$(ab)^L = a^L b^L$.', null],
+        ['$= e \\cdot e = e$, since $m \\divides L$ and $n \\divides L$.', 'This would be fine if the previous line were.'],
+        ['So $\\order {ab} = L$. $\\blacksquare$', 'Even granting the earlier lines, this only shows $\\order {ab} \\divides L$.']],
+      bad: 2, why: '$(ab)^L = a^L b^L$ needs $ab = ba$. (And even then the argument only gives $\\order {ab} \\divides L$.)',
+      fix: 'False: in $S_3$, $(1 \\ 2)$ and $(1 \\ 3)$ have order $2$ but their product $(1 \\ 3 \\ 2)$ has order $3$. Even in $C_2$, $a \\cdot a = e$. For commuting elements of coprime orders it is true.',
+      counter: () => { const p = PermsTab.parse('(1 2)(1 3)', 3).perm; return PermsTab.order(p) === 3; } },
+    { id: 'genprime', claim: 'In $C_n = \\gen a$, $a^k$ is a generator exactly when $k$ is prime.', lines: [
+        ['$a^k$ generates $C_n$ iff $\\order {a^k} = n$.', 'Correct.'],
+        ['$\\order {a^k} = n / \\gcd \\set{n, k}$.', 'Correct.'],
+        ['So $a^k$ generates iff $\\gcd \\set{n, k} = 1$.', 'Correct.'],
+        ['That happens exactly when $k$ is prime. $\\blacksquare$', null]],
+      bad: 4, why: 'Being coprime to $n$ is not the same as being prime.',
+      fix: 'In $C_8$, $a = a^1$ generates although $1$ is not prime, and $a^2$ does not although $2$ is prime. The generators are the $a^k$ with $k \\perp n$: here $a, a^3, a^5, a^7$.',
+      counter: () => { const G = Cat.get('C8'); return Grp.order(G, 1) === 8 && Grp.order(G, 2) !== 8; } },
+    { id: 'coset', claim: 'If $H \\le G$ and $x \\notin H$, then $x H$ is a subgroup.', lines: [
+        ['Let $H \\le G$ and $x \\notin H$.', 'The hypothesis.'],
+        ['$x H$ has the same number of elements as $H$.', 'Correct: $h \\mapsto x h$ is a bijection.'],
+        ['$e = x x^{-1}$, and $x^{-1} \\in H$, so $e \\in x H$.', null],
+        ['The rest of the subgroup test goes through, so $x H \\le G$. $\\blacksquare$', 'Hand-waving, but the real problem comes earlier.']],
+      bad: 3, why: 'If $x^{-1}$ were in $H$, so would $x = (x^{-1})^{-1}$ be. Since $x \\notin H$, $x^{-1} \\notin H$, and in fact $e \\notin x H$.',
+      fix: 'False: in $\\Z_6$ with $H = \\set{0, 3}$, $1 + H = \\set{1, 4}$ does not contain $0$. A coset is a subgroup only when it is $H$ itself.',
+      counter: () => { const G = Cat.get('Z6'); const c = [0, 3].map((h) => Grp.mul(G, 1, h)); return !c.includes(G.e); } },
+    { id: 'order4', claim: 'Every group of order 4 is cyclic.', lines: [
+        ['Let $\\order G = 4$ and pick $g \\ne e$.', 'Fine.'],
+        ['By Lagrange, $\\order g$ is $2$ or $4$.', 'Correct.'],
+        ['If $\\order g = 4$, then $G = \\gen g$.', 'Correct.'],
+        ['If $\\order g = 2$, pick $h \\notin \\gen g$; then $gh$ has order $4$, so $G = \\gen {gh}$. $\\blacksquare$', null]],
+      bad: 4, why: 'Nothing forces $gh$ to have order $4$. If every element has order at most $2$, so does $gh$.',
+      fix: 'False: $K_4$ has order 4 and every element has order at most 2. What is true is that every group of order 4 is abelian: either cyclic, or every element is self-inverse.',
+      counter: () => { const G = Cat.get('K4'); return [...Grp.orders(G)].every((o) => o <= 2); } },
+  ];
+  /* deterministic shuffle of the choices, so a reload keeps the same order */
+  function order(p, k) {
+    const idx = p.steps[k].choices.map((_, i) => i);
+    let s = parseInt(fnv1a(p.id + ':' + k), 16) || 1;
+    const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return idx;
+  }
+  const progress = {};
+  let cur = PROOFS[0], view = 'builder';
+  const st = () => progress[cur.id] || (progress[cur.id] = { k: 0, fb: null, wrong: [] });
+  const flawState = {};
+  function init() {
+    document.querySelectorAll('#proof-views button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+    renderBuilder(); renderFlaws();
+  }
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('#proof-views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    $('proof-builder').classList.toggle('hidden', v !== 'builder');
+    $('proof-flaws').classList.toggle('hidden', v !== 'flaw');
+    stateChanged('proofs');
+  }
+  function select(id) { cur = PROOFS.find((p) => p.id === id) || PROOFS[0]; renderBuilder(); stateChanged('proofs'); }
+  function choose(i) {
+    const s = st(), c = cur.steps[s.k].choices[i];
+    if (c.ok) { s.k++; s.wrong = []; s.fb = null; } else { if (!s.wrong.includes(i)) s.wrong.push(i); s.fb = c.why; }
+    renderBuilder();
+  }
+  function renderBuilder() {
+    const list = clear($('proof-list'));
+    for (const p of PROOFS) {
+      const s = progress[p.id], done = s && s.k === p.steps.length;
+      const b = el('button', { class: 'btn', 'aria-current': String(p === cur) }, [el('span', { html: md(p.title) }), done ? el('span', { class: 'done', text: ' \u2713' }) : null]);
+      b.addEventListener('click', () => select(p.id));
+      list.appendChild(b);
+    }
+    const main = clear($('proof-main')), s = st(), p = cur;
+    main.appendChild(el('div', { class: 'stars', html: `${p.where} \u00b7 ProofWiki: ${pwLink(p.pw)}` }));
+    main.appendChild(el('h3', { html: md(p.title), style: 'margin:0.2rem 0' }));
+    main.appendChild(el('div', { class: 'stmt', html: md(p.statement) }));
+    const left = el('div'), right = el('div');
+    main.appendChild(el('div', { class: 'two' }, [left, right]));
+    const written = el('div', { class: 'written' }, [el('h4', { text: 'The proof so far' })]);
+    const ol = el('ol');
+    p.steps.slice(0, s.k).forEach((stp) => { const c = stp.choices.find((x) => x.ok); ol.appendChild(el('li', { html: md(stp.line) + ` <span class="tag">${escapeHTML(c.tag)}</span>` })); });
+    if (!s.k) written.appendChild(el('div', { class: 'muted', text: 'Nothing yet.' }));
+    written.appendChild(ol);
+    left.appendChild(written);
+    if (s.k < p.steps.length) {
+      const stp = p.steps[s.k];
+      left.appendChild(el('div', { class: 'prompt', html: `Step ${s.k + 1} of ${p.steps.length}: ${md(stp.prompt)}` }));
+      const box = el('div', { class: 'choices' });
+      order(p, s.k).forEach((i) => {
+        const c = stp.choices[i];
+        const b = el('button', { class: 'btn' + (s.wrong.includes(i) ? ' wrong' : ''), 'data-ok': c.ok ? '1' : '0' }, [el('span', { class: 'ctag', text: c.tag }), el('span', { html: md(c.t) })]);
+        b.addEventListener('click', () => choose(i));
+        box.appendChild(b);
+      });
+      left.appendChild(box);
+      if (s.fb) left.appendChild(el('div', { class: 'feedback bad', html: '\u2717 ' + md(s.fb) }));
+    } else left.appendChild(el('div', { class: 'feedback good', html: `<b>\u220e Proof complete.</b> ${md(p.closing)}` }));
+    right.appendChild(el('div', { class: 'written example' }, [el('h4', { text: 'In an example' }), el('ol', {}, p.example(s.k).map((t) => el('li', { html: md(t) })))]));
+    right.appendChild(el('div', { class: 'small muted', text: 'The example follows the proof one step at a time. It is computed from the actual group.' }));
+    main.appendChild(el('div', { class: 'controls', style: 'margin-top:0.8rem' }, [
+      btn('Restart this proof', () => { progress[p.id] = { k: 0, fb: null, wrong: [] }; renderBuilder(); }),
+      btn('Show the whole proof', () => { progress[p.id] = { k: p.steps.length, fb: null, wrong: [] }; renderBuilder(); }),
+    ]));
+  }
+  const btn = (t, f) => { const b = el('button', { class: 'btn small', text: t }); b.addEventListener('click', f); return b; };
+  function renderFlaws() {
+    const root = clear($('flaw-root'));
+    const score = el('div', { class: 'quiz-score', id: 'flaw-score' });
+    root.appendChild(score);
+    FLAWS.forEach((f, idx) => {
+      const fs = flawState[f.id] || (flawState[f.id] = { tries: 0, picked: [], solved: false });
+      const card = el('div', { class: 'card', 'data-flaw': f.id });
+      card.appendChild(el('h3', { html: `${idx + 1}. Claim: ${md(f.claim)}` }));
+      const ol = el('ol', { class: 'flaw-lines' + (fs.solved ? ' locked' : '') });
+      const fb = el('div');
+      f.lines.forEach(([t, note], k) => {
+        const li = el('li', { html: md(t), class: fs.solved && k + 1 === f.bad ? 'picked-good' : fs.picked.includes(k) ? 'picked-bad' : '' });
+        activatable(li, `line ${k + 1}: ${t.replace(/\$/g, '')}`, () => {
+          if (fs.solved) return;
+          fs.tries++;
+          if (k + 1 === f.bad) fs.solved = true; else if (!fs.picked.includes(k)) fs.picked.push(k);
+          fs.last = k;
+          renderFlaws();
+        }, `flaw:${f.id}:${k}`);
+        ol.appendChild(li);
+      });
+      if (fs.solved) { fb.className = 'feedback good'; fb.innerHTML = md(`<b>\u2713 Line ${f.bad} is the flaw.</b> ${f.why}<br><b>So:</b> ${f.fix}`); }
+      else if (fs.last !== undefined) { fb.className = 'feedback bad'; fb.innerHTML = md(`Line ${fs.last + 1} is fine: ${f.lines[fs.last][1]} Keep looking.`); }
+      card.append(ol, fb);
+      root.appendChild(card);
+    });
+    const found = FLAWS.filter((f) => flawState[f.id].solved).length, first = FLAWS.filter((f) => flawState[f.id].solved && flawState[f.id].tries === 1).length;
+    score.innerHTML = `Found ${found} of ${FLAWS.length} flaws (${first} on the first try).`;
+  }
+  const state = () => ({ view, proof: cur.id });
+  function applyState(p) {
+    if (p.proof && PROOFS.some((x) => x.id === p.proof)) select(p.proof);
+    if (p.view === 'builder' || p.view === 'flaw') setView(p.view);
+  }
+  return { init, PROOFS, FLAWS, select, choose, setView, state, applyState, progress, flawState, renderFlaws, get current() { return cur; } };
+})());
+registerChecks((check) => {
+  const P = ProofsTab.PROOFS, F = ProofsTab.FLAWS;
+  check('proofs: every step has exactly one correct choice and at least two wrong ones, each with a tag and an explanation', () =>
+    P.every((p) => p.steps.every((s) => s.choices.filter((c) => c.ok).length === 1 && s.choices.length >= 3 && s.choices.every((c) => c.t && c.tag && (c.ok || c.why)) && s.line && s.prompt)));
+  check('proofs: every proof has a statement, a ProofWiki page, a closing note, and an example line for each stage (computed without errors)', () =>
+    P.every((p) => p.statement && p.pw && p.closing && [...Array(p.steps.length + 1).keys()].every((k) => p.example(k).length >= Math.min(k + 1, 2))));
+  check('proofs: every flaw has exactly one unexplained line (the flaw), notes for the others, and an explanation and fix', () =>
+    F.every((f) => f.lines.filter(([, n]) => n === null).length === 1 && f.lines[f.bad - 1][1] === null && f.why && f.fix));
+  check('proofs: every flawed claim really is false, checked on the counterexample group', () => F.every((f) => f.counter()));
+  check('proofs: the numbers in the examples are right (C7 generated by a^3, Z12 subgroup <4>, D3 cosets of <beta>, 3^-1 = 7 in Z\'10, |3| = 4 in Z\'10)', () => {
+    const C7 = Cat.get('C7'), D3 = Cat.get('D3');
+    return Grp.powers(C7, 3).length === 7 && Grp.closure(Cat.get('Z12'), [4]).join() === '0,4,8' && Grp.cosets(D3, [0, 3], 'left').length === 3 &&
+      (3 * ZmodTab.inverseMod(3, 10)) % 10 === 1 && Grp.order(Cat.get('U10'), Cat.get('U10').labels.indexOf('3')) === 4 && (2 * 6) % 7 === 5 && Grp.powMod(3, 5, 7) === 5;
+  });
+});
+registerDomChecks((check) => {
+  const go = (h) => { setHash(h); applyHash(); };
+  check('proofs: choosing the correct option at every step completes each proof, and a wrong option shows its explanation', () => {
+    go('#proofs?view=builder');
+    const ok = ProofsTab.PROOFS.every((p) => {
+      ProofsTab.select(p.id); ProofsTab.progress[p.id] = { k: 0, fb: null, wrong: [] }; ProofsTab.select(p.id);
+      const wrongBtn = document.querySelector('#proof-main .choices button[data-ok="0"]');
+      wrongBtn.click();
+      if (!document.querySelector('#proof-main .feedback.bad')) return false;
+      for (let k = 0; k < p.steps.length; k++) document.querySelector('#proof-main .choices button[data-ok="1"]').click();
+      return !!document.querySelector('#proof-main .feedback.good') && document.querySelectorAll('#proof-main .written:not(.example) li').length === p.steps.length;
+    });
+    ProofsTab.PROOFS.forEach((p) => { ProofsTab.progress[p.id] = { k: 0, fb: null, wrong: [] }; });
+    ProofsTab.select('prime');
+    return ok;
+  });
+  check('proofs: spot the flaw marks a wrong pick, then accepts the flawed line and shows the counterexample', () => {
+    go('#proofs?view=flaw');
+    const f = ProofsTab.FLAWS[0];
+    document.querySelector(`[data-fk="flaw:${f.id}:0"]`).click();
+    const bad = document.querySelector(`[data-flaw="${f.id}"] .feedback.bad`);
+    document.querySelector(`[data-fk="flaw:${f.id}:${f.bad - 1}"]`).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const good = document.querySelector(`[data-flaw="${f.id}"] .feedback.good`);
+    const ok = !!bad && !!good && good.textContent.includes('K') && $('flaw-score').textContent.includes('Found 1');
+    ProofsTab.flawState[f.id] = { tries: 0, picked: [], solved: false }; ProofsTab.renderFlaws();
+    go('#integers');
+    return ok;
+  });
+  check('proofs: #proofs?proof=lagrange opens that proof', () => { go('#proofs?proof=lagrange&view=builder'); const ok = ProofsTab.current.id === 'lagrange' && $('proof-main').textContent.includes('Lagrange'); go('#integers'); return ok; });
+});
 
 /* =====================================================================
    Relationships: taxonomy data, classification, implications, inference.
@@ -3695,7 +4224,7 @@ registerDomChecks((check) => {
 /* =====================================================================
    Tabs (hash routing, same convention as the other playgrounds)
    ===================================================================== */
-const TAB_NAMES = ['integers', 'zmod', 'isgroup', 'subgroups', 'cyclic', 'perms', 'cosets', 'relations', 'reference', 'practice'];
+const TAB_NAMES = ['integers', 'zmod', 'isgroup', 'subgroups', 'cyclic', 'perms', 'cosets', 'proofs', 'relations', 'reference', 'practice'];
 const tabObj = (name) => TABS[TAB_NAMES.indexOf(name)];
 /* The hash holds the active tab and its settings, e.g. #cosets?g=D4&h=3, so a view can be bookmarked or shared. */
 function stateChanged(name) {
@@ -3753,7 +4282,7 @@ function runChecks(list) {
 function runSelfTest() {
   const core = runChecks(CORE_CHECKS);
   const dom = runChecks(DOM_CHECKS.concat([(check) => {
-    check('10 tab panels and 10 tab buttons', document.querySelectorAll('main .panel').length === 10 && document.querySelectorAll('nav.tabs button').length === 10);
+    check('11 tab panels and 11 tab buttons', document.querySelectorAll('main .panel').length === 11 && document.querySelectorAll('nav.tabs button').length === 11);
     check('every tab is initialised', TABS.length === TAB_NAMES.length);
     check('no unrendered $ maths, no {{pw:...}} placeholders and no unknown TeX commands', !document.querySelector('main').textContent.includes('$') && !document.querySelector('main').innerHTML.includes('{{pw:') && !document.querySelector('.tex-err'));
   }]));

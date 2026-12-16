@@ -13,7 +13,7 @@ Analysis*, and the Lean exercises and lessons in
 | [Relations & Mappings](relations-playground.html) | Relations, functions, injective/surjective, composition, equivalence relations |
 | [Intro Combinatorics](intro-combinatorics-playground.html) | Counting principles, binomial coefficients, Pascal's triangle, the binomial theorem |
 | [Combinatorics](combinatorics-playground.html) | Selections, subsets, partitions, permutations, inclusion–exclusion, Burnside |
-| [Groups](groups-playground.html) | Judson Ch. 2–6: integers, ℤₘ and ℤ′ₘ, group axioms, subgroups, cyclic groups, permutations, cosets and Lagrange, a taxonomy of groups, reference with Mathlib names |
+| [Groups](groups-playground.html) | Judson Ch. 2–6: integers, ℤₘ and ℤ′ₘ, group axioms, subgroups, cyclic groups, permutations, cosets and Lagrange, proof practice, a taxonomy of groups, reference with Mathlib names |
 | [Dihedral Groups](dihedral-playground.html) | Rotate and reflect a regular n-gon, Cayley tables, every subgroup of Dₙ, properties |
 | [Proof Checker](proof-playground.html) | Natural-deduction proofs checked line by line (Lesson 1) |
 | [Real Analysis](analysis-playground.html) | Abbott Ch. 1–2: triangle inequality, suprema, ε–N limits, proof builder |
